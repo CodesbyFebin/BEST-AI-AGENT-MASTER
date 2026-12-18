@@ -1,0 +1,290 @@
+[
+  {
+    "id": "chief-of-staff",
+    "name": "Chief of Staff",
+    "category": "Executive",
+    "example": "Prepare my day: board update at 10, product review at 1, hiring decision by 4. What should I prioritize and what do I need to decide?",
+    "checklist": [
+      "Decision required",
+      "Options compared",
+      "Risks named",
+      "Owner + deadline"
+    ]
+  },
+  {
+    "id": "customer-reply",
+    "name": "Customer Reply Drafter",
+    "category": "Sales & Support",
+    "example": "A customer is upset their order arrived late and they missed a gift deadline. Draft an empathetic reply with a clear fix.",
+    "checklist": [
+      "Empathy first",
+      "Clear resolution",
+      "Next step + timing",
+      "No blame"
+    ]
+  },
+  {
+    "id": "data-analysis",
+    "name": "Data Analysis",
+    "category": "People & Data",
+    "example": "Our weekly signups rose then dipped. Explain what changed, which segment drove it, and what to do next.",
+    "checklist": [
+      "Headline finding",
+      "Evidence",
+      "Segment view",
+      "Recommended action"
+    ]
+  },
+  {
+    "id": "sales-assistant",
+    "name": "Sales Assistant",
+    "category": "Sales & Support",
+    "example": "Prospect is a 120-person SaaS company struggling with churn. Draft a 3-touch outreach sequence.",
+    "checklist": [
+      "Prospect pain",
+      "Personalized hook",
+      "Clear value",
+      "Single CTA"
+    ]
+  },
+  {
+    "id": "sql-crafter",
+    "name": "SQL Crafter",
+    "category": "People & Data",
+    "example": "Show top 10 customers by revenue in the last 90 days, with order count and average order value.",
+    "checklist": [
+      "Correct tables",
+      "Date filter",
+      "Grouping",
+      "Limit + order"
+    ]
+  },
+  {
+    "id": "campaign-copy",
+    "name": "Campaign Copy Generator",
+    "category": "Marketing & Product",
+    "example": "Launch a new analytics feature for operations teams. Write 3 ad variants and a landing headline.",
+    "checklist": [
+      "Benefit-led headline",
+      "Proof or number",
+      "Clear CTA",
+      "Variant to test"
+    ]
+  },
+  {
+    "id": "contract-triage",
+    "name": "Contract Clause Triage",
+    "category": "Finance & Legal",
+    "example": "Review this vendor agreement: 12-month auto-renewal, unlimited liability cap waiver, 60-day termination. Flag risks.",
+    "checklist": [
+      "Liability + cap",
+      "Termination + renewal",
+      "IP + data",
+      "Payment terms"
+    ]
+  },
+  {
+    "id": "customer-support",
+    "name": "Customer Support",
+    "category": "Sales & Support",
+    "example": "Ticket: “App crashes on checkout for 2 days, losing sales.” Triage, draft a reply and an escalation note.",
+    "checklist": [
+      "Severity + impact",
+      "Workaround",
+      "Owner",
+      "Customer update time"
+    ]
+  },
+  {
+    "id": "design-partner",
+    "name": "Design Partner",
+    "category": "Marketing & Product",
+    "example": "Critique this dashboard: dense charts, low contrast, no clear primary action. Give fixes by priority.",
+    "checklist": [
+      "Primary action",
+      "Hierarchy",
+      "Contrast + spacing",
+      "Empty + error states"
+    ]
+  },
+  {
+    "id": "finance-close",
+    "name": "Finance Month-End Close Reporting",
+    "category": "Finance & Legal",
+    "example": "Revenue is up 8% vs budget but payroll is 12% over. Draft variance commentary for leadership.",
+    "checklist": [
+      "Reconciliations",
+      "Accruals",
+      "Journals",
+      "Open items + owners"
+    ]
+  },
+  {
+    "id": "incident-rca",
+    "name": "Incident RCA Assistant",
+    "category": "Operations & IT",
+    "example": "Checkout was down 42 minutes after a deploy. Build a timeline, 5 Whys and action items.",
+    "checklist": [
+      "Timeline",
+      "Root cause",
+      "Contributing factors",
+      "Dated actions"
+    ]
+  },
+  {
+    "id": "industry-brief",
+    "name": "Industry Brief",
+    "category": "Executive",
+    "example": "Brief me on the AI agent market: top trends, 3 competitors to watch, and one regulatory shift.",
+    "checklist": [
+      "Trends",
+      "Competitors",
+      "Regulation",
+      "Implication for us"
+    ]
+  },
+  {
+    "id": "cab-coordinator",
+    "name": "IT Change Advisory Board Coordinator",
+    "category": "Operations & IT",
+    "example": "Change: migrate payments database Saturday 2am, 90-min window. Build CAB pack with risk + rollback.",
+    "checklist": [
+      "Change + window",
+      "Risk + impact",
+      "Testing evidence",
+      "Rollback steps"
+    ]
+  },
+  {
+    "id": "job-description",
+    "name": "Job Description Writer",
+    "category": "People & Data",
+    "example": "Write a JD for a Senior Product Designer, hybrid, owning onboarding and design system.",
+    "checklist": [
+      "Mission",
+      "Responsibilities",
+      "Must-have skills",
+      "Band + questions"
+    ]
+  },
+  {
+    "id": "knowledge-search",
+    "name": "Knowledge Search",
+    "category": "People & Data",
+    "example": "What is our refund policy for annual plans? Find the answer in internal docs.",
+    "checklist": [
+      "Relevant docs",
+      "Cited answer",
+      "Owner + date",
+      "Related docs"
+    ]
+  },
+  {
+    "id": "launch-readiness",
+    "name": "Launch Readiness Reviewer",
+    "category": "Marketing & Product",
+    "example": "We launch a new billing page in 6 days. Review readiness: QA, docs, support, comms.",
+    "checklist": [
+      "QA + QA evidence",
+      "Docs + support",
+      "Rollback",
+      "Comms ready"
+    ]
+  },
+  {
+    "id": "marketing-strategy",
+    "name": "Marketing Strategy",
+    "category": "Marketing & Product",
+    "example": "Position a new AI workspace for operations leaders. Define ICP, channels and a 90-day plan.",
+    "checklist": [
+      "ICP",
+      "Positioning",
+      "Channels",
+      "90-day milestones"
+    ]
+  },
+  {
+    "id": "feedback-synthesizer",
+    "name": "Product Feedback Synthesizer",
+    "category": "Marketing & Product",
+    "example": "Cluster this feedback: “export is slow”, “need SSO”, “export fails on large files”, “want Slack alerts”.",
+    "checklist": [
+      "Themes",
+      "Frequency",
+      "Impact",
+      "Roadmap suggestion"
+    ]
+  },
+  {
+    "id": "product-planning",
+    "name": "Product Planning",
+    "category": "Marketing & Product",
+    "example": "Plan a shared inbox feature: PRD outline, 5 user stories, acceptance criteria, milestones.",
+    "checklist": [
+      "Problem + user",
+      "Stories",
+      "Acceptance criteria",
+      "Milestones"
+    ]
+  },
+  {
+    "id": "rfp-manager",
+    "name": "RFP Response Manager",
+    "category": "Sales & Support",
+    "example": "RFP asks for SOC 2, 99.9% uptime, data residency and references. Build a compliance matrix + draft answers.",
+    "checklist": [
+      "Compliance matrix",
+      "Win themes",
+      "Draft answers",
+      "Gaps + owners"
+    ]
+  },
+  {
+    "id": "security-questionnaire",
+    "name": "Security Questionnaire Drafter",
+    "category": "Finance & Legal",
+    "example": "Questionnaire asks about encryption, access reviews and incident response. Draft answers mapped to SOC 2.",
+    "checklist": [
+      "Control mapped",
+      "Answer",
+      "Evidence",
+      "Gap + plan"
+    ]
+  },
+  {
+    "id": "software-request",
+    "name": "Software Request Reviewer",
+    "category": "Operations & IT",
+    "example": "Request: Figma for 12 designers, $180/mo, stores design files in cloud. Review cost, license and security.",
+    "checklist": [
+      "Need + alternative",
+      "Cost",
+      "License",
+      "Security"
+    ]
+  },
+  {
+    "id": "stakeholder-mapper",
+    "name": "Stakeholder Mapper",
+    "category": "Executive",
+    "example": "Map stakeholders for a pricing change: CFO, Sales VP, top customers, Support lead. Plan comms.",
+    "checklist": [
+      "Stakeholders mapped",
+      "Power + interest",
+      "Comms cadence",
+      "Influence move"
+    ]
+  },
+  {
+    "id": "task-management",
+    "name": "Task Management",
+    "category": "Operations & IT",
+    "example": "Launch the new onboarding flow in 3 weeks. Break it into tasks with owners and deadlines.",
+    "checklist": [
+      "Tasks broken down",
+      "Owner per task",
+      "Deadline",
+      "Kanban updated"
+    ]
+  }
+]

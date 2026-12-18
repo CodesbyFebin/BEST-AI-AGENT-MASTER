@@ -80,6 +80,7 @@ ${trustLines}
 ## Machine-readable
 - ${SITE.url}/catalog.json — evidence-gated published catalog
 - ${SITE.url}/llms-full.txt — extended public index
+- ${SITE.url}/workspace — browser-local prompt templates
 - ${SITE.url}/sitemap.xml — canonical indexable URL set
 
 Hosting: GitHub Pages static export. The sitemap is a gated flat URL list; sitemap shards are not active. No guaranteed rankings, independent source rehash, live indexing counts or AI citations are implied.

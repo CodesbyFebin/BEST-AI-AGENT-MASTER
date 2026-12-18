@@ -3,8 +3,12 @@ import legacyRedirects from "./data/legacy-redirects.json";
 
 const pagesExport = process.env.GITHUB_PAGES_STATIC === "1";
 
+const basePath = pagesExport ? process.env.PAGES_BASE_PATH ?? "" : "";
+
 const nextConfig: NextConfig = {
   ...(pagesExport ? { output: "export" as const, trailingSlash: true } : {}),
+  basePath,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
   reactStrictMode: true,
   poweredByHeader: false,
   async redirects() {

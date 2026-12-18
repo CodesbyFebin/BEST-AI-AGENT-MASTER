@@ -30,17 +30,17 @@
     "audit:live-hosts": "node scripts/audit-live-hosts.mjs"
   },
   "dependencies": {
-    "next": "^16.3.3",
-    "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "26.6.5",
     "@types/react": "19.1.11",
     "@types/react-dom": "19.1.7",
     "eslint": "9.35.0",
-    "eslint-config-next": "16.2.6",
-    "typescript": "5.9.2",
-    "js-yaml": "4.3.2"
+    "eslint-config-next": "16.5.3",
+    "js-yaml": "4.3.2",
+    "typescript": "5.9.2"
   }
 }

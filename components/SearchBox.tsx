@@ -1,59 +1,82 @@
 "use client";
-import { useState } from "react";
 
-type Result = {
-  id: string;
-  name: string;
-  type: string;
-  slug: string;
-  summary: string;
-  verification: string;
-  url: string;
-};
+import Link from "next/link";
+import { useEffect, useId, useState } from "react";
+import type { getSearchIndex } from "@/lib/search-index";
 
-export function SearchBox() {
+type SearchIndex = ReturnType<typeof getSearchIndex>;
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+export function SearchBox({ showQueryFromUrl = false }: { showQueryFromUrl?: boolean }) {
+  const inputId = useId();
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<Result[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [index, setIndex] = useState<SearchIndex | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const query = q.trim().toLowerCase();
+  const active = query.length >= 2;
 
-  async function runSearch(value: string) {
-    setQ(value);
-    if (value.trim().length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
+  useEffect(() => {
+    if (showQueryFromUrl) {
+      const timer = window.setTimeout(() => {
+        setQ(new URLSearchParams(window.location.search).get("q")?.slice(0, 160) ?? "");
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
+  }, [showQueryFromUrl]);
 
-    setLoading(true);
-    try {
-      const response = await fetch("/api/search/");
-      if (!response.ok) throw new Error("Search index unavailable");
-      const body = await response.json() as { results: Result[] };
-      const needle = value.trim().toLocaleLowerCase();
-      setResults((body.results ?? []).filter((result) => `${result.name} ${result.type} ${result.summary}`.toLocaleLowerCase().includes(needle)).slice(0, 50));
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    if (!active || index) return;
+    const controller = new AbortController();
+    fetch(`${basePath}/search-index.json`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Search index unavailable");
+        return response.json() as Promise<SearchIndex>;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) setIndex(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Search is temporarily unavailable.");
+      });
+    return () => controller.abort();
+  }, [active, index, retry]);
+
+  const results = active && index ? index.results.filter(result =>
+    `${result.name} ${result.type} ${result.summary} ${result.keywords}`.toLowerCase().includes(query)
+  ).slice(0, 50) : [];
 
   return (
-    <div className="searchWidget">
-      <label htmlFor="entity-search">Search the authority graph</label>
+    <form className="searchWidget" role="search" action={`${basePath}/search/`}>
+      <label htmlFor={inputId}>Search the authority graph</label>
       <input
-        id="entity-search"
+        id={inputId}
+        name="q"
+        type="search"
         value={q}
-        onChange={(event) => void runSearch(event.target.value)}
+        maxLength={160}
+        onChange={event => {
+          const next = event.target.value;
+          if (next.trim().length < 2) setError("");
+          setQ(next);
+        }}
         placeholder="Cursor pricing, MCP, OpenHands, Sarvam, LangGraph…"
         autoComplete="off"
       />
-      <p className="muted">{loading ? "Searching…" : q.length > 1 ? `${results.length} result(s)` : "Search verified entities and reviewed authority guides."}</p>
-      <div className="searchResults" aria-live="polite">
-        {results.map((result) => <a key={result.id} href={result.url}>
+      <p className="muted" role="status">{active
+        ? error || (index ? `${results.length} result(s)` : "Searching…")
+        : "Search verified entities and reviewed authority guides."}</p>
+      {active && error && <button className="button" type="button" onClick={() => {
+        setError("");
+        setRetry(attempt => attempt + 1);
+      }}>Retry search</button>}
+      <div className="searchResults">
+        {results.map(result => <Link key={result.id} href={result.url}>
           <strong>{result.name}</strong>
           <span>{result.type} · {result.verification}</span>
           <small>{result.summary}</small>
-        </a>)}
+        </Link>)}
       </div>
-    </div>
+    </form>
   );
 }
