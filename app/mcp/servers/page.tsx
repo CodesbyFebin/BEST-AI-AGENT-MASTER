@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { mcpServers, mcpClusters } from "@/lib/mcp";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "MCP Servers Directory",
   description: "Source-linked MCP server directory with explicit verification status.",
   alternates: { canonical: "/mcp/servers" }
-};
+});
 
 export default function Page() {
   return <div className="shell detail">

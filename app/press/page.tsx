@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicCatalogStats } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Press Kit — Media Resources & Brand Assets",
   description: "Download press kit materials, brand assets, and media resources for BestAIAgent.in.",
   alternates: { canonical: "/press" }
-};
+});
 
 export default function PressPage() {
   const stats = getPublicCatalogStats();

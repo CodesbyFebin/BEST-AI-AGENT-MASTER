@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { slug } = await params;
   const c = findComparison(slug);
   if (!c) return { title: "Not found", robots: { index: false, follow: true } };
-  return {
+  return withSocialMetadata({
     title: c.title,
     description: c.notes[0],
     alternates: { canonical: `/compare/${c.slug}` },
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
       title: c.title,
       description: c.notes[0]
     }
-  };
+  });
 }
 
 const codingMatch = /cursor|copilot|claude-code|cody|continue|windsurf|aider|codestral|qwen|codex|cline|openhands|gemini|gpt|llama|deepseek|swe-agent/i;

@@ -1,10 +1,11 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { entitiesByType, publicIndexableComparisons, getPublicEntity } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Best AI Coding Agents (2026): Evidence-First Pillar",
   description:
     "Verified AI coding agents organised by deployment surface: IDE copilots, CLI agents, open-source assistants and self-hosted runners. Every entry links to primary-source evidence.",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     url: "/best-ai-agents/coding",
     type: "website"
   }
-};
+});
 
 const isCoding = (categories: string[]) =>
   categories.some((c) => /coding|developer|code/i.test(c));

@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { trustPages } from "@/lib/trust";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Trust & Methodology",
   description: "How BestAIAgent.in classifies evidence, rates entities, corrects errors, and discloses affiliate relationships.",
   alternates: { canonical: "/trust" }
-};
+});
 
 export default function TrustIndexPage() {
   return <div className="shell detail">

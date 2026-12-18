@@ -1,3 +1,4 @@
+import { VitalsReporter } from "@/components/VitalsReporter";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -42,5 +43,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       }
     ]} />
     <Header /><main id="main">{children}</main><Footer />
+    {process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID && <VitalsReporter />}
   </body></html>;
 }

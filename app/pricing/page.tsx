@@ -1,7 +1,8 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "AI Agent Pricing Guide: Budgeting, TCO and India Costs", description: "A buyer&apos;s guide to AI agent costs, provider pricing assumptions, INR budgets, tax treatment and total cost of ownership.", alternates: { canonical: "/pricing" } };
+export const metadata: Metadata = withSocialMetadata({ title: "AI Agent Pricing Guide: Budgeting, TCO and India Costs", description: "A buyer&apos;s guide to AI agent costs, provider pricing assumptions, INR budgets, tax treatment and total cost of ownership.", alternates: { canonical: "/pricing" } });
 
 export default function Page() {
   return <main className="shell detail">

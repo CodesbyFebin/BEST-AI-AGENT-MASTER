@@ -1,14 +1,15 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { discoveryDocs } from "@/lib/discovery-docs";
 
 const description = "Read practical guides to evaluating AI agents in India, preparing reusable prompts and reading evidence-backed directories. Open any guide as Markdown.";
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Agent Guides and Data Docs for India",
   description,
   alternates: { canonical: "/docs" },
   openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title: "AI Agent Guides and Data Docs for India", description, url: "/docs" }
-};
+});
 
 export default function DocsPage() {
   return <div className="shell detail">

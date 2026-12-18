@@ -1,10 +1,11 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { entitiesByType } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Open-Source Coding Agents (2026): Evidence-First List",
   description:
     "Verified open-source AI coding agents. Each entry is anchored to its primary public repository and dated evidence receipt.",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     url: "/coding-agents/open-source",
     type: "website"
   }
-};
+});
 
 const isCoding = (categories: string[]) =>
   categories.some((c) => /coding|developer|code/i.test(c));

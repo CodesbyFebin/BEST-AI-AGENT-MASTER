@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,14 +26,14 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const name = entity?.name ?? legacy!.name;
   const summary = entity?.summary ?? legacy!.summary;
   const title = `${name} — AI agent evidence`;
-  return {
+  return withSocialMetadata({
     title,
     description: summary,
     alternates: { canonical: `/agents/${slug}` },
     robots: { index: Boolean(entity?.verification === "verified"), follow: true },
     openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title, description: summary, url: `/agents/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title, description: summary }
-  };
+  });
 }
 
 export default async function Page({ params }: P) {

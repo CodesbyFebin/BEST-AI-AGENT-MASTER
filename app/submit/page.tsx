@@ -1,10 +1,11 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Submit an AI Agent, Model, Skill or MCP Server",
   description: "Submit your AI project to BestAIAgent.in through a public GitHub pull request and an evidence-conscious editorial review.",
   alternates: { canonical: "/submit" }
-};
+});
 const repo = "https://github.com/CodesbyFebin/BEST-AI-AGENT-MASTER";
 export default function SubmitPage() {
   return <div className="shell detail">

@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EntityDirectory } from "@/components/EntityDirectory";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Providers",
   description: "Provider identities and source evidence for the BestAIAgent.in entity graph.",
   alternates: { canonical: "/providers" }
-};
+});
 
 export default function Page() {
   return <>

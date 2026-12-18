@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { mcpClusters, mcpServers } from "@/lib/mcp";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Model Context Protocol (MCP) — Verified Server Directory & Architecture Guide",
   description: "MCP servers, agent frameworks and local-LLM integration organized by source provenance, with transport, security and architecture reference.",
   alternates: { canonical: "/mcp" }
-};
+});
 
 export default function Page() {
   return <div className="shell detail">

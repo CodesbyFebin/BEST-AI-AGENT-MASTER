@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AtlasDiscovery } from "@/components/AtlasDiscovery";
@@ -7,12 +8,12 @@ import { categories } from "@/lib/legacy";
 import { SITE } from "@/lib/site";
 import { getApprovedSubmissions } from "@/lib/submissions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Agent Marketplace Directory",
   description: "Discover evidence-backed AI agents, models, frameworks and MCP infrastructure. Search the public catalog and inspect primary sources before adopting a tool.",
   alternates: { canonical: "/marketplace" },
   openGraph: { title: "AI Agent Marketplace Directory", description: "Explore the public, evidence-backed AI agent ecosystem.", url: `${SITE.url}/marketplace`, type: "website" }
-};
+});
 
 const stats = getPublicCatalogStats();
 const agents = entitiesByType("agent");

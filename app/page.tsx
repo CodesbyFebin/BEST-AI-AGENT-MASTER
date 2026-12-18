@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EntityCard } from "@/components/EntityCard";
@@ -8,10 +9,12 @@ import { entitiesByType, publicEntities, getPublicCatalogStats, getPublicEntityP
 import { SITE } from "@/lib/site";
 import { categories } from "@/lib/legacy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
+  title: { absolute: "AI Agent Directory for India | BestAIAgent.in" },
+  description: "Compare AI agents, models, frameworks and MCP servers using dated publisher evidence. Explore tools for Indian workflows and build a shortlist you can verify.",
   alternates: { canonical: "/" },
   openGraph: { url: SITE.url }
-};
+});
 
 const authorityEntryPoints = [
   ["Best AI agents", "/best-ai-agents", "Evidence-first authority hub for AI agents across coding, voice, research, automation and business surfaces.", "★"],

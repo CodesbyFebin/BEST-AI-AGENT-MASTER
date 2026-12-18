@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,14 +25,14 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const name = entity?.name ?? legacy!.name;
   const summary = entity?.summary ?? legacy!.summary;
   const title = `${name} — framework evidence`;
-  return {
+  return withSocialMetadata({
     title,
     description: summary,
     alternates: { canonical: `/frameworks/${slug}` },
     robots: { index: Boolean(entity?.verification === "verified"), follow: true },
     openGraph: { title, description: summary, url: `/frameworks/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title, description: summary }
-  };
+  });
 }
 
 export default async function Page({ params }: P) {

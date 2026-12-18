@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
@@ -6,7 +7,7 @@ import { publicIndexableComparisons, entitiesByType, getPublicCatalogStats, getP
 import { isEvidenceVerified, evidence } from "@/lib/catalog";
 import { categories } from "@/lib/legacy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Best AI Agents (2026): Evidence-First Directory",
   description:
     "The BestAIAgent.in authority hub for finding AI agents. Verified coding, research, voice, automation and business agents with primary-source receipts and reproducible evidence.",
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     description:
       "An evidence-first authority hub for AI agents. Verified identities, primary-source receipts, and transparent unknowns."
   }
-};
+});
 
 export default function Page() {
   const stats = getPublicCatalogStats();

@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -65,14 +66,14 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const authorityIndexable = authority
     ? authority.index && (isAuthorityPageEvidenceReady(slug, authority.evidenceIds) || isMethodologyPageReady(authority))
     : false;
-  return {
+  return withSocialMetadata({
     title: page.title,
     description: page.description,
     alternates: { canonical: `/${slug}` },
     robots: { index: authority ? authorityIndexable : cluster ? false : (page as { index?: boolean }).index !== false, follow: true },
     openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title: page.title, description: page.description, url: `/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title: page.title, description: page.description }
-  };
+  });
 }
 
 export default async function Page({ params }: P) {

@@ -1,9 +1,10 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EntityDirectory } from "@/components/EntityDirectory";
 import { legacyModelSources } from "@/lib/catalog";
 
-export const metadata: Metadata = { title: "AI Models Directory", description: "Evidence-backed AI model cards with India and local-model coverage.", alternates: { canonical: "/models" } };
+export const metadata: Metadata = withSocialMetadata({ title: "AI Models Directory", description: "Evidence-backed AI model cards with India and local-model coverage.", alternates: { canonical: "/models" } });
 
 export default function Page() {
   return <>

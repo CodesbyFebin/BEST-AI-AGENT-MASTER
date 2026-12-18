@@ -1,16 +1,29 @@
-/** Opt-in lab testing; does not measure real-user p75 INP. No workflow runs by default. */
+const base = new URL(process.env.LHCI_BASE_URL || "https://bestaiagent.in/");
+const root = base.href.endsWith("/") ? base.href : base.href + "/";
+const desktop = process.env.LHCI_FORM_FACTOR === "desktop";
+
 module.exports = {
   ci: {
     collect: {
-      url: ["https://www.bestaiagent.in/", "https://www.bestaiagent.in/agents/", "https://www.bestaiagent.in/mcp/", "https://www.bestaiagent.in/india/"],
+      url: ["", "agents/", "about/", "pricing/"].map(path => new URL(path, root).href),
       numberOfRuns: 3,
-      settings: { preset: "desktop" }
+      settings: {
+        ...(desktop ? { preset: "desktop" } : {}),
+        onlyCategories: ["performance", "accessibility", "best-practices", "seo"],
+        throttlingMethod: "simulate",
+        chromeFlags: "--headless --no-sandbox --disable-dev-shm-usage"
+      }
     },
-    assert: { assertions: {
-      "categories:seo": ["warn", { minScore: 0.9 }],
-      "categories:accessibility": ["warn", { minScore: 0.9 }],
-      "categories:performance": ["warn", { minScore: 0.8 }]
-    }},
-    upload: { target: "temporary-public-storage" }
+    assert: {
+      assertions: {
+        "categories:performance": ["error", { minScore: 0.90, aggregationMethod: "median" }],
+        "categories:accessibility": ["error", { minScore: 1, aggregationMethod: "median" }],
+        "categories:best-practices": ["error", { minScore: 0.95, aggregationMethod: "median" }],
+        "categories:seo": ["error", { minScore: 1, aggregationMethod: "median" }],
+        "largest-contentful-paint": ["error", { maxNumericValue: 2500, aggregationMethod: "median" }],
+        "cumulative-layout-shift": ["error", { maxNumericValue: 0.1, aggregationMethod: "median" }],
+        "total-blocking-time": ["warn", { maxNumericValue: 200, aggregationMethod: "median" }]
+      }
+    }
   }
 };

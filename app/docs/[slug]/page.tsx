@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,12 +16,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const doc = findDoc(slug);
   if (!doc) notFound();
   const path = `/docs/${slug}`;
-  return {
+  return withSocialMetadata({
     title: doc.title,
     description: doc.description,
     alternates: { canonical: path },
     openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], type: "article", title: doc.title, description: doc.description, url: path }
-  };
+  });
 }
 
 export default async function DocPage({ params }: Props) {

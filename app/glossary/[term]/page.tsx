@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,13 +18,13 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!entry) return { title: "Not found", robots: { index: false, follow: true } };
   const title = `${entry.term} — AI & MCP Glossary`;
   const description = entry.definition.slice(0, 155);
-  return {
+  return withSocialMetadata({
     title,
     description,
     alternates: { canonical: `/glossary/${entry.slug}` },
     openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title, description, url: `/glossary/${entry.slug}`, type: "article" },
     twitter: { card: "summary_large_image", title, description }
-  };
+  });
 }
 
 export default async function GlossaryTermPage({ params }: P) {

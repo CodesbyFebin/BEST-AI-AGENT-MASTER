@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { allComparisons, publicIndexableComparisons } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "Compare AI Agents & Frameworks",
   description: "Evidence-aware comparisons with legacy routes preserved and unsupported winner claims removed.",
   alternates: { canonical: "/compare" }
-};
+});
 
 export default function Page() {
   const researchCount = allComparisons.filter((item) => item.status !== "evidence-ready").length;

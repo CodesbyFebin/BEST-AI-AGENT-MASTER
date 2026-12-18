@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,14 +25,14 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!entity && !legacy) return { title: "Not found", robots: { index: false, follow: true } };
   const name = entity?.name ?? legacy!.name;
   const description = entity?.summary ?? legacy!.note;
-  return {
+  return withSocialMetadata({
     title: `${name} — MCP server evidence`,
     description,
     alternates: { canonical: `/mcp/servers/${slug}` },
     robots: { index: Boolean(entity?.verification === "verified"), follow: true },
     openGraph: { title: name, description, url: `/mcp/servers/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title: name, description }
-  };
+  });
 }
 
 export default async function Page({ params }: P) {
