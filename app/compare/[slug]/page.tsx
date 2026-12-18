@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
     description: c.notes[0],
     alternates: { canonical: `/compare/${c.slug}` },
     robots: { index: c.status === "evidence-ready", follow: true },
-    openGraph: {
+    openGraph: {images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }],
       title: c.title,
       description: c.notes[0],
       url: `/compare/${c.slug}`,

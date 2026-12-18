@@ -1,3 +1,4 @@
+import { markdownIndex } from "@/lib/discovery-docs";
 import { SITE } from "@/lib/site";
 import { trustPages } from "@/lib/trust";
 
@@ -15,6 +16,9 @@ Publication rule: discovery is not verification. Public entity detail pages requ
 - Typed source records and a publication gate generate static content on GitHub Pages.
 - Identity, product features, prices, performance and compliance require separate evidence.
 - Unreviewed submissions and editorial drafts are not independently verified.
+
+## Documentation (raw Markdown)
+${markdownIndex}
 
 ## Core directories
 - ${SITE.url}/agents
@@ -79,6 +83,10 @@ ${trustLines}
 
 ## Machine-readable
 - ${SITE.url}/catalog.json — evidence-gated published catalog
+- ${SITE.url}/catalog/intents.json — workspace intent metadata
+- ${SITE.url}/catalog/reads.json — public read contracts
+- ${SITE.url}/catalog/errors.json — error guidance
+- ${SITE.url}/code/index.json — public code examples
 - ${SITE.url}/llms-full.txt — extended public index
 - ${SITE.url}/workspace — browser-local prompt templates
 - ${SITE.url}/sitemap.xml — canonical indexable URL set

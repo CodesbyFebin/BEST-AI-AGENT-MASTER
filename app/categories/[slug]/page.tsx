@@ -63,11 +63,14 @@ export default async function Page({ params }: P) {
       <p className="lead">{c[2]}</p>
 
       {items.length ? (
-        <div className="grid">
+        <section>
+          <h2>Public records</h2>
+          <div className="grid">
           {items.map((e) => (
             <EntityCard key={e.id} entity={e} />
           ))}
-        </div>
+          </div>
+        </section>
       ) : (
         <div className="empty">
           No entity currently passes both this category match and the public evidence gate. The route is retained

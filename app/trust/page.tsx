@@ -19,13 +19,16 @@ export default function TrustIndexPage() {
     <div className="prose">
       <p>These pages exist because &quot;evidence-backed&quot; is a claim that needs its own evidence — a directory that says it verifies things without documenting how it verifies them is asking for trust it hasn&apos;t earned. Each page below covers one piece of that process: how a source counts as primary vs. secondary, what threshold a claim needs to clear before publication, how ratings are constructed, and what happens when something turns out to be wrong. Read them in whatever order matches your question, or start with evidence methodology if you&apos;re new here.</p>
     </div>
-    <div className="grid">
+    <section>
+      <h2>Editorial policies</h2>
+      <div className="grid">
       {Object.entries(trustPages).map(([slug, page]) => (
         <Link href={`/trust/${slug}`} className="card" key={slug}>
           <h3>{page.title}</h3>
           <p>{page.description}</p>
         </Link>
       ))}
-    </div>
+      </div>
+    </section>
   </div>;
 }

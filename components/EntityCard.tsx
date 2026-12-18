@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Entity } from "@/lib/catalog";
+import { getPublicEntityPath, type Entity } from "@/lib/catalog";
 import { StatusBadge } from "./StatusBadge";
 import { EntityLogo } from "./EntityLogo";
 import { AgentSecurityReport } from "./AgentSecurityReport";
@@ -11,7 +11,7 @@ export function EntityCard({ entity }: { entity: Entity }) {
         <EntityLogo name={entity.name} sourceUrl={entity.sourceUrl} developer={entity.developer} />
         <div>
           <p className="eyebrow">{entity.type}</p>
-          <h3><Link href={`/${entity.type}s/${entity.slug}`}>{entity.name}</Link></h3>
+          <h3><Link href={getPublicEntityPath(entity)}>{entity.name}</Link></h3>
           <p className="muted">{entity.developer}</p>
         </div>
       </div>

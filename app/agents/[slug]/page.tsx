@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
     description: summary,
     alternates: { canonical: `/agents/${slug}` },
     robots: { index: Boolean(entity?.verification === "verified"), follow: true },
-    openGraph: { title, description: summary, url: `/agents/${slug}`, type: "article" },
+    openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title, description: summary, url: `/agents/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title, description: summary }
   };
 }

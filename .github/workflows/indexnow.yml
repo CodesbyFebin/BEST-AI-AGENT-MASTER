@@ -1,0 +1,37 @@
+name: IndexNow release notification
+on:
+  workflow_dispatch:
+    inputs:
+      changed_paths:
+        description: Space-separated changed canonical paths
+        required: true
+        type: string
+      submit:
+        description: Send the notification after production deployment
+        required: false
+        default: false
+        type: boolean
+  repository_dispatch:
+    types: [production-deployed]
+permissions:
+  contents: read
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify sitemap and prepare the notification
+        env:
+          CHANGED_PATHS: ${{ inputs.changed_paths || github.event.client_payload.changed_paths }}
+          SUBMIT: ${{ inputs.submit || (github.event_name == 'repository_dispatch' && vars.INDEXNOW_ON_DEPLOY == 'true') }}
+        run: |
+          read -r -a paths <<< "$CHANGED_PATHS"
+          if (( ${#paths[@]} == 0 )); then
+            echo 'At least one changed canonical path is required.'
+            exit 1
+          fi
+          args=()
+          for path in "${paths[@]}"; do args+=(--url "$path"); done
+          if [[ "$SUBMIT" != true ]]; then args+=(--dry-run); fi
+          python3 scripts/indexnow-submit.py "${args[@]}"

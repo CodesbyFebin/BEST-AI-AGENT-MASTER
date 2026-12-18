@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { glossaryTerms, glossaryBySlug } from "@/lib/glossary";
 import { JsonLd } from "@/components/JsonLd";
-import { SITE } from "@/lib/site";
+import { SITE, resolveEditorialLink } from "@/lib/site";
 
 type P = { params: Promise<{ term: string }> };
 
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/glossary/${entry.slug}` },
-    openGraph: { title, description, url: `/glossary/${entry.slug}`, type: "article" },
+    openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title, description, url: `/glossary/${entry.slug}`, type: "article" },
     twitter: { card: "summary_large_image", title, description }
   };
 }
@@ -59,7 +59,7 @@ export default async function GlossaryTermPage({ params }: P) {
     </section>
     {entry.related && entry.related.length > 0 && <section className="prose">
       <h2>Related pages</h2>
-      <ul>{entry.related.map((r) => <li key={r.href}><Link href={r.href}>{r.label}</Link></li>)}</ul>
+      <ul>{entry.related.map((r) => <li key={r.href}><Link href={resolveEditorialLink(r.href)}>{r.label}</Link></li>)}</ul>
     </section>}
     {others.length > 0 && <section>
       <h2>More {entry.category} terms</h2>
