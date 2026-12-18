@@ -131,11 +131,11 @@ export default function Home() {
       <section className="section"><div className="shell">
         <div className="sectionHead"><div><p className="eyebrow">Machine-readable data</p><h2>The same evidence, for humans and agents</h2><p>Every export below is filtered through the same publication gate as the HTML pages — nothing appears here that isn&apos;t also indexable on the site.</p></div></div>
         <div className="grid">
-          <a className="card" href="/catalog.json"><div className="cardTop"><div className="glyph">{"{}"}</div><h3>/catalog.json</h3></div><p>The full public catalog — every verified entity across agents, models, frameworks, providers and MCP servers.</p></a>
-          <a className="card" href="/agents.json"><div className="cardTop"><div className="glyph">◧</div><h3>/agents.json · /models.json · /frameworks.json · /providers.json</h3></div><p>Per-type slices of the same gated catalog data.</p></a>
-          <a className="card" href="/llms.txt"><div className="cardTop"><div className="glyph">Ai</div><h3>/llms.txt · /llms-full.txt</h3></div><p>Plain-text discovery surfaces built for AI crawlers, listing only indexable pages.</p></a>
+          <Link className="card" href="/catalog.json" prefetch={false}><div className="cardTop"><div className="glyph">{"{}"}</div><h3>/catalog.json</h3></div><p>The full public catalog — every verified entity across agents, models, frameworks, providers and MCP servers.</p></Link>
+          <Link className="card" href="/agents.json" prefetch={false}><div className="cardTop"><div className="glyph">◧</div><h3>/agents.json · /models.json · /frameworks.json · /providers.json</h3></div><p>Per-type slices of the same gated catalog data.</p></Link>
+          <Link className="card" href="/llms.txt" prefetch={false}><div className="cardTop"><div className="glyph">Ai</div><h3>/llms.txt · /llms-full.txt</h3></div><p>Plain-text discovery surfaces built for AI crawlers, listing only indexable pages.</p></Link>
           <Link className="card" href="/api/search"><div className="cardTop"><div className="glyph">⌕</div><h3>/api/search</h3></div><p>Search the same verified entity graph shown on the site, as JSON.</p></Link>
-          <a className="card" href="/sitemap.xml"><div className="cardTop"><div className="glyph">◫</div><h3>/sitemap.xml</h3></div><p>The single canonical sitemap — every URL here is indexable; nothing noindex is ever listed.</p></a>
+          <Link className="card" href="/sitemap.xml" prefetch={false}><div className="cardTop"><div className="glyph">◫</div><h3>/sitemap.xml</h3></div><p>The single canonical sitemap — every URL here is indexable; nothing noindex is ever listed.</p></Link>
           <Link className="card" href="/methodology"><div className="cardTop"><div className="glyph">✓</div><h3>How the gate works</h3></div><p>The publication rule these exports and the HTML site both obey, explained.</p></Link>
         </div>
       </div></section>

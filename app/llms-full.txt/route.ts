@@ -39,6 +39,8 @@ export async function GET() {
     "## Verified entities",
     ...entityLines,
     "",
+    `- Prompt workspace — ${SITE.url}/workspace`,
+    "",
     "## Authority guides",
     ...authorityLines,
     "",

@@ -34,7 +34,7 @@ button,input{font:inherit}.shell{width:min(1200px,calc(100% - 36px));margin:auto
 
 .srOnly{position:absolute;left:-9999px}.srOnly:focus{left:12px;top:12px;z-index:100;background:#fff;color:#000;padding:8px}
 
-@media(max-width:1020px){.navBar nav{display:none}.heroGrid,.indiaHero{grid-template-columns:1fr}.heroVisual{min-height:340px}.categoryGrid{grid-template-columns:repeat(3,1fr)}.footerGrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1020px){.navBar>.primaryNav{display:none}.heroGrid,.indiaHero{grid-template-columns:1fr}.heroVisual{min-height:340px}.categoryGrid{grid-template-columns:repeat(3,1fr)}.footerGrid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.shell{width:min(100% - 24px,1200px)}.hero{padding-top:42px}.heroVisual{display:none}.grid{grid-template-columns:1fr 1fr}.categoryGrid{grid-template-columns:1fr 1fr}.metricStrip{grid-template-columns:1fr 1fr}.metricStrip>div:nth-child(2){border-right:0}.metricStrip>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.footerGrid{grid-template-columns:1fr 1fr}.discoveryBandGrid{grid-template-columns:1fr}.navSearch span{display:none}.navSearch{min-width:auto}.footnote{flex-direction:column}}
 @media(max-width:520px){.grid,.categoryGrid,.clusterGrid,.footerGrid{grid-template-columns:1fr}.metricStrip{grid-template-columns:1fr 1fr}.navCta{display:none}.brand small{display:none}.brand{grid-template-rows:auto}.brandMark{grid-row:auto}.sectionHead{align-items:start;flex-direction:column}.card{min-height:0}.discoveryBand{padding:20px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
@@ -94,3 +94,23 @@ button,input{font:inherit}.shell{width:min(1200px,calc(100% - 36px));margin:auto
 @media(max-width:700px){.marketplaceHero{padding-top:48px}.marketplaceHeroGrid{grid-template-columns:1fr}.marketplaceSignal{min-height:280px}.marketplaceStats{grid-template-columns:repeat(2,1fr)}.marketplaceStats>div:nth-child(2){border-right:0}.marketplaceStats>div:nth-child(-n+2){border-bottom:1px solid #20283a}.marketplaceTickerInner{justify-content:flex-start;overflow:auto}.marketplaceTickerInner>span:last-child{display:none}.marketplacePage .section{padding:42px 0}.marketplacePage .marketplaceSectionHead{align-items:start;flex-direction:column}.marketplaceSteps{grid-template-columns:1fr}.marketplaceSteps article{border-right:0;border-bottom:1px solid #1b2431}.marketplaceSteps article:last-child{border-bottom:0}.marketplaceContribute{grid-template-columns:42px 1fr}.marketplaceContribute>.marketplaceButton{grid-column:2;justify-self:start}}
 @media(max-width:460px){.marketplaceHero h1{font-size:39px}.marketplaceAgentGrid,.marketplaceTopicGrid{grid-template-columns:1fr}.marketplaceTopic{min-height:78px}.marketplaceGraphCaption{flex-wrap:wrap;font-size:7px}.marketplaceSignal:before{width:240px;height:160px}.marketplaceSignal:after{width:280px;height:200px}}
 @media(prefers-reduced-motion:reduce){.marketplaceButton,.marketplaceTopic{transition:none}}
+
+.mobileMenu{display:none}
+.srOnly:focus{position:fixed;z-index:100;top:10px;left:10px;width:auto;height:auto;padding:10px 14px;clip:auto;clip-path:none;overflow:visible;background:var(--panel);color:var(--ink)}
+.searchWidget .button{margin-top:8px}
+.promptWorkspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.promptWorkspace .evidence{min-width:0;margin:0}
+.promptWorkspace label{display:block;margin-top:12px;font-weight:700}
+.promptWorkspace select,.promptWorkspace textarea{width:100%;font:inherit;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--ink)}
+.promptWorkspace .button:disabled{opacity:.55}
+.workspaceHistory{grid-column:1/-1}
+.workspaceHistory details{border-top:1px solid var(--line);padding:10px 0}
+.workspaceHistory pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1020px){
+  .navBar .navSearch{margin-left:auto}
+  .mobileMenu{display:block;position:relative}
+  .mobileMenu summary{cursor:pointer;padding:8px;border:1px solid var(--line);border-radius:8px}
+  .mobileMenu nav{display:grid;position:absolute;z-index:20;top:calc(100% + 8px);right:0;width:min(220px,85vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .mobileMenu nav a{padding:9px;font-size:14px}
+}
+@media(max-width:650px){.promptWorkspace{grid-template-columns:1fr}}

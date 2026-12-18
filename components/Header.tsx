@@ -7,7 +7,8 @@ const links = [
   ["/india", "Built in India"],
   ["/mcp", "MCP"],
   ["/research", "Resources"],
-  ["/pricing", "Pricing"]
+  ["/pricing", "Pricing"],
+  ["/workspace", "Workspace"]
 ] as const;
 
 export function Header() {
@@ -21,11 +22,17 @@ export function Header() {
           <span className="brandWords">best <span>ai</span> agent<small className="brandTld">.in</small></span>
           <small>Evidence directory</small>
         </Link>
-        <nav aria-label="Primary navigation">
+        <nav className="primaryNav" aria-label="Primary navigation">
           {links.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
         <Link href="/search" className="navSearch" aria-label="Search BestAIAgent.in">⌕ <span>Search</span></Link>
         <Link href="/marketplace" className="navCta">Explore</Link>
+        <details className="mobileMenu">
+          <summary>Menu</summary>
+          <nav aria-label="Mobile navigation">
+            {links.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+          </nav>
+        </details>
       </div>
     </header>
   );

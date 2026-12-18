@@ -161,7 +161,7 @@ export const legacyPages: Record<
   "privacy-policy": {
     title: "Privacy policy",
     description: "BestAIAgent.in privacy overview.",
-    body: ["The public directory is designed to work without requiring user accounts.", "Operational analytics, if enabled, should be minimized and documented."],
+    body: ["The public directory is designed to work without requiring user accounts.", "The prompt workspace saves prompts in this browser. Delete a saved prompt in the workspace or clear site data to remove it.", "Operational analytics, if enabled, should be minimized and documented."],
     index: true
   },
   "terms": {

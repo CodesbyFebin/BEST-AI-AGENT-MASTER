@@ -13,7 +13,7 @@ export default function Page() {
   return <div className="shell detail">
     <h1 style={{ fontSize: "48px" }}>Search</h1>
     <p className="lead">Search the approved public catalog locally. Only entities and reviewed authority content cleared by the publication gate appear in results.</p>
-    <SearchBox />
+    <SearchBox showQueryFromUrl />
     <section className="prose">
       <h2>Browse directly</h2>
       <ul>

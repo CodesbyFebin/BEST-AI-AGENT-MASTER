@@ -13,6 +13,8 @@
 
 **BestAIAgent.in is an evidence-first directory for AI agents, AI models, agent frameworks, providers and MCP servers.** Its Next.js 16 application compiles typed source records and evidence-gated pages into a static GitHub Pages website. Unverified claims remain unknown; the site does not process marketplace payments or publish synthetic product winners.
 
+The [prompt workspace](https://bestaiagent.in/workspace/) assembles and saves reusable prompts in your browser. Search uses a static, evidence-gated JSON index.
+
 ### At a glance
 
 | Question | Answer |

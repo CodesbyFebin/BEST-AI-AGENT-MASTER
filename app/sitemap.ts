@@ -70,6 +70,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/research",
     "/press",
     "/tools",
+    "/workspace",
     "/trust",
     ...topicClusterPaths,
     ...legacyPaths,
