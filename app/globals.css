@@ -30,7 +30,7 @@ button,input{font:inherit}.shell{width:min(1200px,calc(100% - 36px));margin:auto
 
 .searchWidget{max-width:760px}.heroSearch{margin-top:22px}.searchWidget label{display:block;font-weight:800;margin-bottom:7px;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:#9aa8cc}.searchWidget input{width:100%;padding:13px 15px;border-radius:10px;border:1px solid var(--line);background:#0a1020;color:white;outline:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.01)}.searchWidget input:focus{border-color:#7067ff;box-shadow:0 0 0 3px rgba(109,92,255,.13)}.searchResults{display:grid;gap:7px;margin-top:12px}.searchResults a{padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(13,19,37,.98);display:grid;gap:2px}.searchResults span,.searchResults small{color:var(--muted)}
 
-.footer{margin-top:52px;border-top:1px solid var(--line);background:#050812;padding:38px 0 18px}.footerGrid{display:grid;grid-template-columns:1.1fr repeat(5,1fr);gap:18px}.footerBrand p{max-width:340px;color:#96a3c4;font-size:12px}.footerGrid h3{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#7f8aab}.footerGrid a{display:block;padding:3px 0;color:#b7c1dc;font-size:11px}.footerPills{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}.footnote{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:28px;padding-top:14px;color:#6f7a9b;font-size:10px}
+.footer{margin-top:52px;border-top:1px solid var(--line);background:#050812;padding:38px 0 18px}.footerGrid{display:grid;grid-template-columns:1.1fr repeat(5,1fr);gap:18px}.footerBrand p{max-width:340px;color:#96a3c4;font-size:12px}.footerGrid h2{margin:3px 0 6px;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#7f8aab}.footerGrid a{display:block;min-height:28px;padding:3px 0;color:#b7c1dc;font-size:11px}.footerPills{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}.footnote{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:28px;padding-top:14px;color:#6f7a9b;font-size:10px}
 
 .srOnly{position:absolute;left:-9999px}.srOnly:focus{left:12px;top:12px;z-index:100;background:#fff;color:#000;padding:8px}
 
@@ -114,3 +114,5 @@ button,input{font:inherit}.shell{width:min(1200px,calc(100% - 36px));margin:auto
   .mobileMenu nav a{padding:9px;font-size:14px}
 }
 @media(max-width:650px){.promptWorkspace{grid-template-columns:1fr}}
+
+.pricingLinks > li + li {margin-top:.4rem}
