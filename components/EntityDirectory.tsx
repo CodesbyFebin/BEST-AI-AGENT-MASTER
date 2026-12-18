@@ -16,7 +16,8 @@ export function EntityDirectory({ type, title, description }: { type: EntityType
     {items.length > 0 && <section>
       <h2>Public records</h2>
       <JsonLd data={{ "@type": "ItemList", itemListElement: items.map((entity, index) => ({
-        "@type": "ListItem", position: index + 1, name: entity.name, url: absolute(getPublicEntityPath(entity))
+        "@type": "ListItem", position: index + 1,
+        item: { "@id": absolute(getPublicEntityPath(entity)), name: entity.name }
       })) }} />
       <div className="grid">{items.map((entity) => <EntityCard entity={entity} key={entity.id} />)}</div>
     </section>}
