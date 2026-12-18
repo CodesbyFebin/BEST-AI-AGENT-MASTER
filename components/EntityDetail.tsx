@@ -2,7 +2,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EntityLogo } from "@/components/EntityLogo";
-import { getEvidence, type Entity } from "@/lib/catalog";
+import { getEvidence, getPublicEntityPath, type Entity } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
 
 // Schema.org has no dedicated "AI model" or "AI framework" type; SoftwareApplication
@@ -19,7 +19,7 @@ const schemaTypeForEntity: Record<Entity["type"], string> = {
 export function EntityDetail({ entity, label, parentHref, parentLabel }: { entity: Entity; label: string; parentHref: string; parentLabel: string }) {
   const receipts = getEvidence(entity.id);
   const facts = Object.entries(entity.facts ?? {});
-  const url = `${SITE.url}/${entity.type}s/${entity.slug}`;
+  const url = `${SITE.url}${getPublicEntityPath(entity)}`;
   return <div className="shell detail">
     <div className="breadcrumbs"><Link href="/">Home</Link> / <Link href={parentHref}>{parentLabel}</Link> / {entity.name}</div>
     <JsonLd data={{

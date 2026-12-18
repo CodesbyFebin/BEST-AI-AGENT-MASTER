@@ -1,10 +1,11 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { entitiesByType } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "CLI Coding Agents (2026): Evidence-First List",
   description:
     "Verified terminal-first AI coding agents — Claude Code, Gemini CLI, Aider, Qwen Code and more — anchored to primary repositories and packages.",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     url: "/coding-agents/cli",
     type: "website"
   }
-};
+});
 
 const isCliCoding = (categories: string[]) =>
   categories.includes("coding") && categories.includes("cli");

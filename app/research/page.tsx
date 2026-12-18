@@ -1,11 +1,12 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Agent Research",
   description: "Research methodology and preserved reports with fail-closed indexing.",
   alternates: { canonical: "/research" }
-};
+});
 
 const reports = [
   ["state-of-ai-agents-india-2026","State of AI agents in India 2026","India"],

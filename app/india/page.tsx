@@ -1,13 +1,14 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EntityCard } from "@/components/EntityCard";
 import { entitiesByType } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "India & Indic AI",
   description: "Indian and Indic AI models, local inference and agent infrastructure with primary-source evidence.",
   alternates: { canonical: "/india" }
-};
+});
 
 export default function Page(){
   const models=entitiesByType("model").filter((model)=>Boolean(model.indiaRelevance));

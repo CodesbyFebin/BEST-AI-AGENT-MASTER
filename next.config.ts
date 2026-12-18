@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     return Object.entries(legacyRedirects).map(([source, destination]) => ({
       source,
       destination,
-      permanent: true
+      statusCode: 301 as const
     }));
   },
   // Intentionally no sitemap-alias rewrites here. `/sitemap.xml` (app/sitemap.ts)
@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
     return [{
       source: "/:path*",
       headers: [
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

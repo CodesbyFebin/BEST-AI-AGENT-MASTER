@@ -15,7 +15,7 @@ export function Header() {
   return (
     <header className="siteHeader">
       <div className="shell navBar">
-        <Link href="/" className="brand" aria-label="best ai agent.in home">
+        <Link href="/" className="brand">
           <span className="brandMark" aria-hidden="true">
             <svg viewBox="0 0 64 64" width="20" height="20"><defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#536dff"/><stop offset=".55" stopColor="#7c5cff"/><stop offset="1" stopColor="#9b6cff"/></linearGradient></defs><path d="M30 8l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="url(#brandGrad)"/><path d="M47 6l2.4 6.6 6.6 2.4-6.6 2.4-2.4 6.6-2.4-6.6-6.6-2.4 6.6-2.4z" fill="#fff"/></svg>
           </span>

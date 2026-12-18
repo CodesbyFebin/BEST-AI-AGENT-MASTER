@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,7 +9,7 @@ import { legacyPages } from "@/lib/legacy";
 import { clusterPages } from "@/lib/clusters";
 import { ContentBlocks } from "@/components/ContentBlocks";
 import { entitiesByType } from "@/lib/catalog";
-import { SITE } from "@/lib/site";
+import { SITE, resolveEditorialLink } from "@/lib/site";
 
 type LegacyAuthorityPage = {
   title: string;
@@ -65,14 +66,14 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const authorityIndexable = authority
     ? authority.index && (isAuthorityPageEvidenceReady(slug, authority.evidenceIds) || isMethodologyPageReady(authority))
     : false;
-  return {
+  return withSocialMetadata({
     title: page.title,
     description: page.description,
     alternates: { canonical: `/${slug}` },
     robots: { index: authority ? authorityIndexable : cluster ? false : (page as { index?: boolean }).index !== false, follow: true },
-    openGraph: { title: page.title, description: page.description, url: `/${slug}`, type: "article" },
+    openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], title: page.title, description: page.description, url: `/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title: page.title, description: page.description }
-  };
+  });
 }
 
 export default async function Page({ params }: P) {
@@ -187,14 +188,14 @@ export default async function Page({ params }: P) {
 
       <section className="prose" aria-labelledby="continue-heading">
         <h2 id="continue-heading">Continue researching</h2>
-        <ul>{authority.relatedLinks.map((item) => <li key={item.href}><Link href={item.href}>{item.label}</Link></li>)}</ul>
+        <ul>{authority.relatedLinks.map((item) => <li key={item.href}><Link href={resolveEditorialLink(item.href)}>{item.label}</Link></li>)}</ul>
       </section>
     </> : <div className="prose">
       {legacy!.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       {slug === "local-llm-benchmarks-india" && <><h2>Verified Indian model cards</h2><ul>{models.map((model) => <li key={model.id}><Link href={`/models/${model.slug}`}>{model.name}</Link> — {model.verification}</li>)}</ul></>}
       {legacy!.relatedLinks && legacy!.relatedLinks.length > 0 && <>
         <h2>Related pages</h2>
-        <ul>{legacy!.relatedLinks.map((item) => <li key={item.href}><Link href={item.href}>{item.label}</Link></li>)}</ul>
+        <ul>{legacy!.relatedLinks.map((item) => <li key={item.href}><Link href={resolveEditorialLink(item.href)}>{item.label}</Link></li>)}</ul>
       </>}
     </div>}
   </div>;

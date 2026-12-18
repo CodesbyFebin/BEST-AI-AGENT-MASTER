@@ -23,10 +23,12 @@ deployed at https://<host>/<key>.txt (see public/<key>.txt in this repo).
 import argparse
 import json
 import sys
+from pathlib import Path
+from urllib.parse import urlsplit
 import urllib.request
 import xml.etree.ElementTree as ET
 
-HOST = "www.bestaiagent.in"
+HOST = "bestaiagent.in"
 KEY = "f26b7d574bedfc3da7504e166bc393c9"
 KEY_LOCATION = f"https://{HOST}/{KEY}.txt"
 SITEMAP_URL = f"https://{HOST}/sitemap.xml"
@@ -35,7 +37,13 @@ INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
 
 def fetch_sitemap_urls(sitemap_url: str) -> list[str]:
     with urllib.request.urlopen(sitemap_url, timeout=20) as resp:
+        if urlsplit(resp.geturl()).hostname != HOST:
+            raise ValueError("The sitemap resolved to a different host.")
         data = resp.read()
+    return parse_sitemap_urls(data)
+
+
+def parse_sitemap_urls(data: bytes) -> list[str]:
     root = ET.fromstring(data)
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     return [loc.text.strip() for loc in root.findall(".//sm:url/sm:loc", ns) if loc.text]
@@ -61,6 +69,10 @@ def submit(urls: list[str], dry_run: bool) -> None:
         print("\n--dry-run set, not sending anything.")
         return
 
+    with urllib.request.urlopen(KEY_LOCATION, timeout=20) as response:
+        if response.geturl() != KEY_LOCATION or response.read().decode().strip() != KEY:
+            raise ValueError("The canonical origin did not return the expected key file.")
+
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         INDEXNOW_ENDPOINT,
@@ -83,15 +95,25 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", action="append", dest="urls", help="Submit specific path(s) instead of the whole sitemap, e.g. /agents/openhands. Repeatable.")
     parser.add_argument("--dry-run", action="store_true", help="Print what would be submitted without sending it.")
+    parser.add_argument("--sitemap-file", type=Path, help="Built sitemap XML for a local dry run.")
     args = parser.parse_args()
+    if args.sitemap_file and not args.dry_run:
+        parser.error("--sitemap-file requires --dry-run")
 
+    live_urls = parse_sitemap_urls(args.sitemap_file.read_bytes()) if args.sitemap_file else fetch_sitemap_urls(SITEMAP_URL)
+    live_set = {url for url in live_urls if urlsplit(url).netloc == HOST and urlsplit(url).scheme == "https"}
+    if not live_set:
+        parser.error("No canonical HTTPS URLs were found in the sitemap")
     if args.urls:
-        urls = [f"https://{HOST}{u}" if not u.startswith("http") else u for u in args.urls]
+        requested = [f"https://{HOST}{url}" if url.startswith("/") else url for url in args.urls]
+        if any(url not in live_set for url in requested):
+            parser.error("Each submitted URL must appear in the canonical sitemap")
+        urls = list(dict.fromkeys(requested))
     else:
-        print(f"Fetching {SITEMAP_URL} ...")
-        urls = fetch_sitemap_urls(SITEMAP_URL)
+        urls = sorted(live_set)
+    for offset in range(0, len(urls), 10000):
+        submit(urls[offset:offset + 10000], args.dry_run)
 
-    submit(urls, args.dry_run)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
+import { discoveryDocs, docMarkdown } from "@/lib/discovery-docs";
 import { authorityPages } from "@/lib/authority-pages";
 import { getAuthorityEvidence, isAuthorityPageEvidenceReady } from "@/lib/authority-evidence";
-import { publicEntities, publicIndexableComparisons } from "@/lib/catalog";
+import { publicEntities, publicIndexableComparisons, getPublicEntityPath } from "@/lib/catalog";
 import { glossaryTerms } from "@/lib/glossary";
 import { trustPages } from "@/lib/trust";
 import { SITE } from "@/lib/site";
@@ -9,7 +10,7 @@ export const dynamic = "force-static";
 
 export async function GET() {
   const entityLines = publicEntities.map((entity) =>
-    `- ${entity.name} (${entity.type}) — ${SITE.url}/${entity.type}s/${entity.slug} — source: ${entity.sourceUrl}`
+    `- ${entity.name} (${entity.type}) — ${SITE.url}${getPublicEntityPath(entity)} — source: ${entity.sourceUrl}`
   );
 
   const authorityLines = Object.entries(authorityPages)
@@ -36,6 +37,8 @@ export async function GET() {
     "",
     "Public entity detail pages below pass the entity publication gate. Authority guides are separately reviewed and may include dated page-level evidence receipts. Glossary and comparison entries link to their own individually reviewed page.",
     "",
+    "## Full documentation corpus",
+    ...discoveryDocs.map(doc => docMarkdown(doc).replace(/^#{1,2}(?= )/gm, heading => "##" + heading)),
     "## Verified entities",
     ...entityLines,
     "",

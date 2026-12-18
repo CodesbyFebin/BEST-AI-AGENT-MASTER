@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { categories } from "@/lib/legacy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Agent Categories",
   description: "Task-oriented AI agent category hubs backed by the same evidence-first publication graph.",
   alternates: { canonical: "/categories" }
-};
+});
 
 const marks: Record<string,string> = {"coding-agents":"</>","voice-bots":"◉",orchestration:"⌘",business:"▣",crm:"◎","customer-support":"☏",sales:"↗",marketing:"✦",research:"⌕",automation:"⚙"};
 

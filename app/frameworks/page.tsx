@@ -1,9 +1,10 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EntityDirectory } from "@/components/EntityDirectory";
 import { legacyFrameworkSources } from "@/lib/catalog";
 
-export const metadata: Metadata = { title: "Agent Frameworks", description: "Evidence-backed AI agent frameworks and orchestration systems.", alternates: { canonical: "/frameworks" } };
+export const metadata: Metadata = withSocialMetadata({ title: "Agent Frameworks", description: "Evidence-backed AI agent frameworks and orchestration systems.", alternates: { canonical: "/frameworks" } });
 
 export default function Page() {
   return <>

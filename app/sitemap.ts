@@ -7,6 +7,7 @@ import { isAuthorityPageEvidenceReady, isMethodologyPageReady } from "@/lib/auth
 import { legacyPages, categories } from "@/lib/legacy";
 import { glossaryTerms } from "@/lib/glossary";
 import { trustPages } from "@/lib/trust";
+import { discoveryDocs } from "@/lib/discovery-docs";
 import { SITE } from "@/lib/site";
 
 // Most recent verified evidence retrievedAt for an entity, as a genuine
@@ -71,6 +72,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/press",
     "/tools",
     "/workspace",
+    "/docs",
+    ...discoveryDocs.map(doc => `/docs/${doc.slug}`),
     "/trust",
     ...topicClusterPaths,
     ...legacyPaths,
@@ -86,6 +89,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const lastModified = lastModifiedByPath.get(path);
     return {
       url: `${SITE.url}${path}`,
+      priority: path === "/" ? 1 : ["/agents", "/india", "/compare", "/docs"].includes(path) ? 0.8 : 0.5,
       ...(lastModified ? { lastModified } : {})
     };
   });

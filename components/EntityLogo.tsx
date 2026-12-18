@@ -25,7 +25,7 @@ function findCatalogIcon(candidates: Array<string | null | undefined>): string |
   for (const candidate of candidates) {
     if (!candidate) continue;
     const match = iconBySlug.get(slugify(candidate));
-    if (match) return `/icons/${match.svg}`;
+    if (match) return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icons/${match.svg}`;
   }
   return null;
 }
@@ -55,6 +55,8 @@ export function EntityLogo({
         className="glyph"
         src={catalogIcon}
         alt=""
+        loading="lazy"
+        decoding="async"
         aria-hidden="true"
         width={size}
         height={size}

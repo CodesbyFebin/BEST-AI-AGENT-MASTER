@@ -1,10 +1,11 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { entitiesByType } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "IDE Coding Agents (2026): Evidence-First List",
   description:
     "Verified editor-integrated AI coding assistants — Cursor, GitHub Copilot, Continue, Cody and more — with dated primary-source pricing evidence.",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     url: "/coding-agents/ide",
     type: "website"
   }
-};
+});
 
 const isIdeCoding = (categories: string[]) =>
   categories.includes("coding") && categories.includes("ide");

@@ -1,3 +1,4 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,13 +17,13 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { slug } = await params;
   const page = trustPages[slug];
   if (!page) return { title: "Not found", robots: { index: false, follow: true } };
-  return {
+  return withSocialMetadata({
     title: page.title,
     description: page.description,
     alternates: { canonical: `/trust/${slug}` },
     openGraph: { title: page.title, description: page.description, url: `/trust/${slug}`, type: "article" },
     twitter: { card: "summary_large_image", title: page.title, description: page.description }
-  };
+  });
 }
 
 export default async function Page({ params }: P) {

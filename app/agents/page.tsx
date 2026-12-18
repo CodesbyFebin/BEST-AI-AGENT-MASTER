@@ -1,13 +1,14 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EntityDirectory } from "@/components/EntityDirectory";
 import { legacyAgentSources } from "@/lib/catalog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Agents Directory",
   description: "Evidence-backed AI agent identities with primary-source provenance.",
   alternates: { canonical: "/agents" }
-};
+});
 
 export default function Page() {
   return <>

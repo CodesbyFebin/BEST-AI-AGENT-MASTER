@@ -1,11 +1,12 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Tools Directory — Curated AI Tools for Developers, Business & India",
   description: "Curated AI tools for coding, automation, voice, and business, with India Fit scores and INR pricing context.",
   alternates: { canonical: "/tools" }
-};
+});
 
 const toolCategories = [
   { name: "Coding & Development", description: "AI tools that assist with code generation, review, debugging, and repository management.", tools: [

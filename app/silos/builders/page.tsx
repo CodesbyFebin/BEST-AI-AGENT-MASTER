@@ -1,12 +1,13 @@
+import { withSocialMetadata } from "@/lib/social-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { legacyPages } from "@/lib/legacy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocialMetadata({
   title: "AI Agent Builder Silo",
   description: "Builder-oriented agent frameworks, MCP infrastructure and development tools.",
   alternates: { canonical: "/silos/builders" }
-};
+});
 
 export default function Page() {
   const page = legacyPages["silos/builders"];
