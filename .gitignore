@@ -16,3 +16,6 @@ reports/generated/
 account
 .next/
 __pycache__/
+
+# Generated TypeScript incremental build state
+*.tsbuildinfo
