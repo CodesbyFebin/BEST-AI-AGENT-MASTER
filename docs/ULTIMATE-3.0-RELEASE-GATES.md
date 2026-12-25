@@ -33,11 +33,13 @@ Green on every commit since:
   - No existing route, entity, evidence record or the workspace storage key was changed.
 - [ ] Run clean install, lint, typecheck, unit, integration, browser and production build checks.
   - `npm ci`, `typecheck`, `lint`, `test:unit` (28 tests), the verify scripts and the static export build pass locally (Node 20). `verify:gsc` fails locally only because Node 20 cannot import `.ts` — CI runs Node 22.
-  - **Not run:** browser checks (Chromium crashes with SIGTRAP in this environment — `chrome-headless-shell` exits 133), integration checks.
+  - **Browser checks: pass in CI** (`.github/workflows/rc3-browser.yml`, run 51845185348 on `30a9ef0` — chromium, firefox and webkit). Not runnable locally (Chromium SIGTRAP here).
+  - **Not run:** integration checks.
 - [ ] Verify apex and www TLS, redirects, canonical URLs, sitemap, robots, structured data, OG coverage, accessibility and measured performance.
   - **Not run** — the live host was unreachable from the build environment.
-- [ ] Chromium, Firefox and WebKit tests; offline PWA verification.
-  - **Not run** — no browser could be launched here (Chromium SIGTRAP; Firefox/WebKit not installed).
+- [x] Chromium, Firefox and WebKit tests; offline PWA verification.
+  - `rc3-browser.yml` on `ubuntu-24.04` with playwright 1.58.2: 15 static routes return 200 with a visible h1; service worker registers and controls the page; the cached route loads with the origin dead; an uncached path falls back to `/offline/`. Passes on all three engines (run 51845185348).
+  - Not covered: interaction coverage, cache-upgrade testing.
 - [ ] Review dependency lockfile changes and real integration evidence.
   - Reconciliation done as analysis; `npm audit fix` changed the lockfile only (0 vulnerabilities after). #70 and #69 would downgrade `next` / `eslint-config-next`.
 - [ ] Real secure Agent Studio execution.

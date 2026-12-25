@@ -99,8 +99,8 @@ sign, and discarded; it is not in the repository or its history.
 | Deployment-specific security headers | **Not done.** GitHub Pages cannot send custom headers and `next.config.ts` `headers()` returns `[]` under static export. See `infra/cloudflare/security-headers.md` and `scripts/verify-live-headers.mjs`; the rule has to be applied on the Cloudflare account. |
 | External trust anchor | **Not done.** The checkpoint is pinned inside the repository; an attacker who can rewrite the script can move the pin. Needs a signed tag or an externally published digest. |
 | Dependency reconciliation | Reconciliation done as analysis — `docs/DEPENDENCY-RECONCILIATION-2026-12-25.md`. `npm audit fix` applied (lockfile only); #70/#69 would downgrade. |
-| Browser checks | **Not done.** Chromium headless-shell crashes with SIGTRAP in this environment (exit 133); Firefox/WebKit are not installed. |
-| Offline PWA verification | **Not done** — same blocker as browser checks. |
+| Browser checks | **Done in CI.** `.github/workflows/rc3-browser.yml` — chromium, firefox, webkit on ubuntu-24.04, playwright 1.58.2, run 51845185348 on `30a9ef0`. Not runnable locally (Chromium SIGTRAP here). |
+| Offline PWA verification | **Done in CI** — service worker registers and controls the page; the cached route loads with the origin server killed; an uncached path falls back to `/offline/`. Cache-upgrade testing still open. |
 | Live TLS / redirects / GSC | Not done — the live host was unreachable from the build environment. |
 | Reproducible benchmarks | No result published; protocol + validator only. |
 | Real secure Agent Studio execution | Not done — a static export has no request-time server; Studio validates and emits a run plan. |
