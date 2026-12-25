@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "wf-sample-coding-agent",
+  "name": "Sample: resolve a verified coding agent and an MCP server",
+  "goal": "Resolve one public verified coding agent and one public verified MCP server from the built catalog.",
+  "permissions": {
+    "catalogRead": true,
+    "network": false,
+    "fsWrite": [
+      "receipt"
+    ]
+  },
+  "steps": [
+    {
+      "id": "step-1",
+      "kind": "agent",
+      "ref": "openhands"
+    },
+    {
+      "id": "step-2",
+      "kind": "mcp-server",
+      "ref": "argocd-gitops-mcp"
+    }
+  ],
+  "createdAt": "2026-12-25T00:00:00Z"
+}

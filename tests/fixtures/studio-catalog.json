@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.1",
+  "note": "Minimal catalog fixture for the studio-run tests. Two public verified records copied from out/catalog.json so the tests do not depend on a build having run first.",
+  "entities": [
+    {
+      "id": "openhands",
+      "type": "agent",
+      "slug": "openhands",
+      "name": "OpenHands",
+      "developer": "OpenHands",
+      "verification": "verified",
+      "evidenceIds": [
+        "ev-openhands"
+      ]
+    },
+    {
+      "id": "argocd-gitops-mcp",
+      "type": "mcp-server",
+      "slug": "argocd-gitops-synchronization-tracker-mcp",
+      "name": "MCP for ArgoCD",
+      "developer": "argoproj-labs (Argo Project community)",
+      "verification": "verified",
+      "evidenceIds": [
+        "ev-argocd-gitops-mcp"
+      ]
+    }
+  ]
+}

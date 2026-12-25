@@ -17,6 +17,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run verify:envelopes
       - run: npm run verify:proof-signature
+      - run: npm run verify:receipt
       - run: npm audit --omit=dev --audit-level=high
       - name: Generate dependency SBOM
         run: npm sbom --sbom-format cyclonedx > dependency-sbom.json
@@ -38,6 +39,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+      - run: npm run audit:routes
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"

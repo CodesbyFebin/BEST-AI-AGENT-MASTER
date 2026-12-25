@@ -116,11 +116,24 @@ test("an envelope digest is reproducible with an independent serializer", () => 
   assert.equal(recomputed, envelope.envelopeDigest);
 });
 
-test("the key history has exactly one active identity, and it is the pinned key", () => {
-  const active = history.keys.filter((key) => key.status === "active");
+test("the key history has exactly one active evidence-envelope identity, and it is the pinned key", () => {
+  const envelopeKeys = history.keys.filter((key) => key.purpose === "evidence-envelope");
+  const active = envelopeKeys.filter((key) => key.status === "active");
   assert.equal(active.length, 1);
   assert.equal(active[0].publicKey, TRUSTED.publicKey);
   assert.equal(active[0].keyId, TRUSTED.keyId);
   assert.equal(history.keys.some((key) => key.status === "revoked" && key.publicKey === TRUSTED.publicKey), false);
-  assert.equal(history.keys.filter((key) => key.status === "retired").length >= 1, true);
+  assert.equal(envelopeKeys.filter((key) => key.status === "retired").length >= 1, true);
+});
+
+test("each key purpose has at most one active identity", () => {
+  const byPurpose = new Map();
+  for (const key of history.keys) {
+    if (key.status !== "active") continue;
+    byPurpose.set(key.purpose, (byPurpose.get(key.purpose) ?? 0) + 1);
+  }
+  for (const [purpose, count] of byPurpose) {
+    assert.equal(count, 1, `purpose ${purpose} has ${count} active keys`);
+  }
+  for (const key of history.keys) assert.ok(key.purpose, `${key.keyId} has no purpose`);
 });

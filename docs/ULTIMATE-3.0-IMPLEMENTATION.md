@@ -82,6 +82,16 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC5: restricted Studio execution, execution receipts, route audit
+
+- **Studio runtime** — `scripts/studio-run.mjs` validates a workflow, checks the permissions it asks for, spawns `scripts/lib/studio-exec.mjs` with `--max-old-space-size` and a timeout, resolves every step against `out/catalog.json`, and writes an execution receipt. Only `catalogRead: true`, `network: false`, `fsWrite: ["receipt"]` are granted; anything else is refused before the executor starts. Network is disabled in the child by replacing `fetch` with a thrower.
+- **Execution receipts** — `data/sample-execution-receipt.json`, signed by `bestaiagent-studio-2026-12` (purpose `execution-receipt`). `scripts/verify-execution-receipt.mjs` recomputes `receiptDigest` and `outputDigest`, checks the signing identity is a registered, non-revoked `execution-receipt` key, and verifies the Ed25519 signature. 12 tests in `tests/execution-receipt.test.mjs` cover tampering, revoked keys, wrong-purpose keys, and permission/refusals.
+- **Key purposes** — `data/proof-key-history.json` is schemaVersion 2; each key has a `purpose` (`evidence-envelope` | `execution-receipt`) and there is at most one active key per purpose. The envelope verifier now checks only envelope-purpose keys.
+- **Route audit** — `scripts/audit-generated-routes.mjs` (RC5) now also checks `robots.txt` and `sitemap.xml`: every sitemap URL must have a generated page, none may be noindex, and origins must be canonical. Wired into CI after the build as `npm run audit:routes` (`--strict`). Current build: 2,122 routes, 0 findings, 542 sitemap URLs all resolve.
+- **CI gates added** — `npm run verify:receipt` and `npm run audit:routes`.
+
+A receipt says the steps resolved to those records under those limits and permissions. It does not say a model ran: the Studio runtime makes no model call.
+
 ## RC2 hardening
 
 - **Checkpoint pinned** (`7971552`): the verifier no longer trusts the public key, count or root from the manifest it is checking. `TRUSTED_KEY`, `TRUSTED_ROOT`, `TRUSTED_COUNT` live in `scripts/evidence-envelopes.mjs`; a manifest that does not match is rejected outright.

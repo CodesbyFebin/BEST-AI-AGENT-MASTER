@@ -62,11 +62,16 @@ const valueOf = (name) => {
  */
 function assertSigningIdentityIsActive() {
   const history = JSON.parse(readFileSync(KEY_HISTORY_PATH, "utf8"));
-  const entry = history.keys.find((key) => key.keyId === KEY_ID);
+  const envelopeKeys = history.keys.filter((key) => key.purpose === "evidence-envelope");
+  const entry = envelopeKeys.find((key) => key.keyId === KEY_ID);
   if (!entry) throw new Error(`Signing identity ${KEY_ID} is not in data/proof-key-history.json`);
   if (entry.status !== "active") throw new Error(`Signing identity ${KEY_ID} is ${entry.status}, not active`);
   if (entry.publicKey !== TRUSTED_KEY) {
     throw new Error(`Signing identity ${KEY_ID} public key does not match the pinned checkpoint`);
+  }
+  const otherActive = envelopeKeys.filter((key) => key.status === "active" && key.keyId !== KEY_ID);
+  if (otherActive.length) {
+    throw new Error(`Another evidence-envelope key is also active: ${otherActive.map((key) => key.keyId).join(", ")}`);
   }
   if (history.keys.some((key) => key.status === "revoked" && key.publicKey === TRUSTED_KEY)) {
     throw new Error("The pinned signing key is marked revoked in data/proof-key-history.json");

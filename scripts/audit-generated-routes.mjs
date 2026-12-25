@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 const root = process.argv[2] ?? "out";
 function* walk(dir) {
@@ -32,5 +32,35 @@ for (const path of walk(root)) {
   report.push({path, noindex, canonical, issues, openGraph: !!meta("og:title"), description: !!meta("description")});
 }
 if (!report.length) throw new Error("No generated HTML found");
-console.log(JSON.stringify({routes: report.length, routesWithFindings: report.filter(r => r.issues.length).length, report}, null, 2));
-if (process.argv.includes("--strict") && report.some(r => r.issues.length)) process.exitCode = 1;
+
+// ---- crawler files: robots.txt and sitemap.xml must agree with the pages on disk ----
+const crawlerIssues = [];
+const noindexPaths = new Set(report.filter(r => r.noindex).map(r => r.path));
+
+const robotsPath = join(root, "robots.txt");
+if (!existsSync(robotsPath)) crawlerIssues.push("missing-robots.txt");
+else if (!/Sitemap:\s*https:\/\/bestaiagent\.in\/sitemap\.xml/.test(readFileSync(robotsPath, "utf8"))) {
+  crawlerIssues.push("robots.txt does not point at the canonical sitemap");
+}
+
+const sitemapPath = join(root, "sitemap.xml");
+let sitemapUrls = [];
+if (!existsSync(sitemapPath)) crawlerIssues.push("missing-sitemap.xml");
+else {
+  const xml = readFileSync(sitemapPath, "utf8");
+  sitemapUrls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].trim());
+  if (!sitemapUrls.length) crawlerIssues.push("sitemap.xml has no <loc> entries");
+  for (const loc of sitemapUrls) {
+    let url;
+    try { url = new URL(loc); } catch { crawlerIssues.push("sitemap invalid URL: " + loc); continue; }
+    if (url.origin !== "https://bestaiagent.in") { crawlerIssues.push("sitemap foreign origin: " + loc); continue; }
+    const rel = url.pathname.endsWith("/") ? join(root, url.pathname, "index.html") : join(root, url.pathname);
+    if (!existsSync(rel)) crawlerIssues.push("sitemap URL has no generated page: " + loc);
+    else if (noindexPaths.has(rel)) crawlerIssues.push("sitemap URL is noindex: " + loc);
+  }
+}
+
+const crawler = { robots: existsSync(robotsPath), sitemap: existsSync(sitemapPath), sitemapUrls: sitemapUrls.length, issues: crawlerIssues };
+const findings = report.filter(r => r.issues.length).length;
+console.log(JSON.stringify({routes: report.length, routesWithFindings: findings, crawler, report}, null, 2));
+if (process.argv.includes("--strict") && (findings || crawlerIssues.length)) process.exitCode = 1;

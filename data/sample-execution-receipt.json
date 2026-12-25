@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "wf-sample-coding-agent",
+  "workflowName": "Sample: resolve a verified coding agent and an MCP server",
+  "workflowDigest": "sha256:e8cd52765c934a74d51dde1bde3d3b59abcaf7b35edd11ea74c5912758fd89d0",
+  "runner": {
+    "name": "studio-run",
+    "version": "1.0.0",
+    "node": "v20.20.2",
+    "memoryLimitMb": 128,
+    "timeoutMs": 10000,
+    "maxSteps": 50
+  },
+  "permissions": {
+    "catalogRead": true,
+    "network": false,
+    "fsWrite": [
+      "receipt"
+    ]
+  },
+  "startedAt": "2026-12-25T21:49:00.659Z",
+  "finishedAt": "2026-12-25T21:49:00.730Z",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "agent",
+      "ref": "openhands",
+      "name": "OpenHands",
+      "type": "agent",
+      "evidenceIds": [
+        "ev-openhands"
+      ],
+      "evidenceCount": 1
+    },
+    {
+      "index": 1,
+      "kind": "mcp-server",
+      "ref": "argocd-gitops-mcp",
+      "name": "MCP for ArgoCD",
+      "type": "mcp-server",
+      "evidenceIds": [
+        "ev-argocd-gitops-mcp"
+      ],
+      "evidenceCount": 1
+    }
+  ],
+  "outputDigest": "sha256:9f59eebac1a0c715dde16880374cdd269a05ccff2fa6395ffa309950995e0d5d",
+  "receiptDigest": "sha256:9a956f99857f4bfa7843185c27ca9c8e6abdb573040ad156787bc99f4ed15a79",
+  "signingIdentity": "bestaiagent-studio-2026-12",
+  "signature": "p2OAjR4eLJ/FWcg+zalJ3dxFEocGwkCESliTDPMVAq7lDewFdHzLMwh3HF1wZtxHiscmByCOGFcAURdVCehVDg=="
+}

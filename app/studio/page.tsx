@@ -53,6 +53,18 @@ export default function StudioPage() {
           Validation rejects a step that points at a record which has not passed the evidence gate, or whose type does
           not match the step kind. That is what makes the plan trustworthy: every node in it is a real, public record.
         </p>
+        <h2>Restricted local execution</h2>
+        <p>
+          Export the workflow and run it locally with <code>node scripts/studio-run.mjs --workflow workflow.json</code>.
+          The runner checks the permissions the workflow asks for (catalog read only; network is refused; the only
+          write allowed is the receipt), spawns the executor with a memory cap and a timeout, resolves each step
+          against the built catalog, and writes an execution receipt. With <code>--key</code> the receipt is
+          Ed25519-signed and can be checked with <code>node scripts/verify-execution-receipt.mjs receipt.json</code>.
+        </p>
+        <p>
+          A receipt says: these steps resolved to these records, under these limits, with these permissions, and
+          nothing changed since signing. It does not say a model ran — no model is called.
+        </p>
       </section>
     </div>
   );
