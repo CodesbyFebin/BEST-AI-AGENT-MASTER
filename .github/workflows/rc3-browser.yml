@@ -74,9 +74,10 @@ jobs:
 
               // Do not await navigator.serviceWorker.ready: in WebKit it stayed
               // pending for 7 minutes in one run (killed by the step timeout).
-              // Register and poll for a controller, with one retry: WebKit
-              // occasionally leaves the page uncontrolled until it navigates
-              // (run 51851358879 timed out at 90s; run 51846929851 passed in 5s).
+              // Register and poll for a controller, with one retry.
+              // WebKit leaves the registration stuck in "installing" sometimes
+              // (run 51853211367: {active:false, installing:true} after 30s) —
+              // the retry unregisters and registers fresh.
               await page.evaluate(() => {
                 window.__rc3SwError = null;
                 navigator.serviceWorker.register('/sw.js').catch((e) => { window.__rc3SwError = String(e); });
@@ -99,6 +100,12 @@ jobs:
                   }))
                 }));
                 console.error('no controller after 30s: ' + JSON.stringify(state));
+                await page.evaluate(async () => {
+                  for (const registration of await navigator.serviceWorker.getRegistrations()) {
+                    await registration.unregister();
+                  }
+                  await navigator.serviceWorker.register('/sw.js');
+                });
                 await page.goto(BASE + '/discovery/');
                 if (!(await waitForController(60000))) throw new Error('service worker never took control');
               }

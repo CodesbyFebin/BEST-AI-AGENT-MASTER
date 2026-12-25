@@ -39,11 +39,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
-      - run: npm run audit:routes
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - run: python3 scripts/validate-jsonld.py
+      - name: Static export build for the route audit
+        run: GITHUB_PAGES_STATIC=1 npm run build
+      - run: npm run audit:routes
 
   lighthouse-optional:
     if: ${{ vars.ENABLE_LIGHTHOUSE == 'true' && github.ref == 'refs/heads/main' }}
