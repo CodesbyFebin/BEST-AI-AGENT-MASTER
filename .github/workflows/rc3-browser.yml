@@ -1,0 +1,64 @@
+name: RC3 browser verification
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+        env:
+          GITHUB_PAGES_STATIC: "1"
+      - name: Install pinned browser test runner outside project
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rc3" --no-save --package-lock=false playwright@1.58.2
+          "$RUNNER_TEMP/rc3/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
+      - name: Verify actual static site and offline fallback
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory out &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          cat > "$RUNNER_TEMP/rc3/smoke.cjs" <<'JS'
+          const { chromium, firefox, webkit } = require('playwright');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await ({chromium, firefox, webkit}[process.env.BROWSER]).launch();
+            try {
+              const context = await browser.newContext();
+              const page = await context.newPage();
+              const base = 'http://127.0.0.1:8765';
+              for (const route of ['/', '/atlas/', '/trust-center/', '/proof/', '/benchmark-lab/', '/discovery/', '/compare-pro/', '/mcp-intelligence/', '/studio/', '/market/', '/developers/', '/offline/', '/research-hub/', '/prompt-studio/', '/india-ai/']) {
+                const response = await page.goto(base + route);
+                assert.equal(response.status(), 200, route);
+                assert.ok(await page.locator('h1').first().isVisible(), route);
+              }
+              await page.evaluate(async () => {
+                await navigator.serviceWorker.register('/sw.js');
+                await navigator.serviceWorker.ready;
+              });
+              await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+              await page.goto(base + '/discovery/');
+              await page.waitForFunction(async () => !!(await caches.match(location.href)));
+              await context.setOffline(true);
+              await page.reload();
+              assert.ok(await page.locator('h1').first().isVisible());
+              await page.goto(base + '/rc3-uncached-navigation/');
+              assert.match(await page.locator('h1').first().innerText(), /you are offline/i);
+              console.log(process.env.BROWSER + ': route and offline checks passed');
+            } finally { await browser.close(); }
+          })().catch(e => { console.error(e); process.exitCode = 1; });
+          JS
+          node "$RUNNER_TEMP/rc3/smoke.cjs"
