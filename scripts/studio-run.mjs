@@ -23,7 +23,7 @@
  *   Anything else is refused before the executor starts.
  */
 
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, realpathSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -48,6 +48,7 @@ if (!workflowPath) {
 
 const receiptPath = valueOf("--receipt", "studio-receipt.json");
 const keyPath = valueOf("--key");
+const expectedCatalogDigest = valueOf("--catalog-digest");
 const catalogPath = valueOf("--catalog", "out/catalog.json");
 const timeoutMs = Number(valueOf("--timeout", "10000"));
 const memoryLimitMb = Number(valueOf("--memory", "128"));
@@ -72,6 +73,10 @@ for (const [path, limit] of [[workflowPath, 256000], [catalogPath, 16000000]]) {
   const info = statSync(path);
   if (!info.isFile() || info.size > limit) die("input must be a bounded regular file");
 }
+const catalogBytes = readFileSync(catalogPath);
+const catalogDigest = sha256(catalogBytes);
+if (expectedCatalogDigest !== null && expectedCatalogDigest !== catalogDigest) die("catalog digest mismatch");
+if (keyPath && !expectedCatalogDigest) die("signed execution requires an independently trusted --catalog-digest");
 let workflow;
 try {
   workflow = JSON.parse(readFileSync(workflowPath, "utf8"));
@@ -103,12 +108,14 @@ const permissions = { catalogRead: true, network: false, fsWrite: ["receipt"] };
 
 const jobDir = mkdtempSync(join(tmpdir(), "studio-run-"));
 const jobPath = join(jobDir, "job.json");
-writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: realpathSync(catalogPath) }));
+const snapshotPath = join(jobDir, "catalog.json");
+writeFileSync(snapshotPath, catalogBytes, { mode: 0o600, flag: "wx" });
+writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: snapshotPath }));
 
 const startedAt = new Date().toISOString();
 const run = spawnSync(
   process.execPath,
-  [`--max-old-space-size=${memoryLimitMb}`, "--experimental-permission", `--allow-fs-read=${fileURLToPath(EXECUTOR)}`, `--allow-fs-read=${jobPath}`, `--allow-fs-read=${realpathSync(catalogPath)}`, fileURLToPath(EXECUTOR), jobPath],
+  [`--max-old-space-size=${memoryLimitMb}`, "--experimental-permission", `--allow-fs-read=${fileURLToPath(EXECUTOR)}`, `--allow-fs-read=${jobPath}`, `--allow-fs-read=${snapshotPath}`, fileURLToPath(EXECUTOR), jobPath],
   { encoding: "utf8", maxBuffer: 512000, timeout: timeoutMs, killSignal: "SIGKILL", env: { PATH: process.env.PATH } }
 );
 const finishedAt = new Date().toISOString();
@@ -137,6 +144,7 @@ const body = {
   workflowId: typeof workflow.id === "string" ? workflow.id : "wf-unnamed",
   workflowName: typeof workflow.name === "string" ? workflow.name : "",
   workflowDigest: sha256(stableStringify(workflow)),
+  catalogDigest,
   runner: {
     name: "studio-run",
     version: "1.0.0",
@@ -158,7 +166,7 @@ let signature = null;
 
 if (keyPath) {
   if (process.platform !== "win32" && (statSync(keyPath).mode & 0o077)) die("private key must not be accessible to group or others");
-  const privateKey = createPrivateKey(readFileSync(keyPath, "utf8"));
+  const privateKey = createPrivateKey({ key: readFileSync(keyPath, "utf8"), passphrase: process.env.STUDIO_KEY_PASSPHRASE });
   const publicKey = createPublicKey(privateKey);
   const publicKeyBase64 = Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url").toString("base64");
   const history = JSON.parse(readFileSync(KEY_HISTORY, "utf8"));
