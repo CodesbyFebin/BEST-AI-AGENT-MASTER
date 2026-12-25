@@ -1,3 +1,4 @@
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: "BestAIAgent.in — Evidence-backed AI agent & model graph", template: "%s | BestAIAgent.in" },
   description: SITE.description,
+  manifest: "/manifest.webmanifest",
   openGraph: { images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BestAIAgent.in evidence directory" }], type: "website", siteName: SITE.name, title: SITE.name, description: SITE.description },
   twitter: { card: "summary_large_image", title: SITE.name, description: SITE.description },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } }
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       }
     ]} />
     <Header /><main id="main">{children}</main><Footer />
+    <ServiceWorkerRegister />
     {process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID && <VitalsReporter />}
   </body></html>;
 }

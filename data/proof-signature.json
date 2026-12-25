@@ -1,0 +1,8 @@
+{
+  "algorithm": "ed25519",
+  "keyId": "bestaiagent-proof-2026-12",
+  "publicKey": "sRRC8IqFec1Rifv7ETFWF/jXR7JGRAebZ7dRdrgLrRA=",
+  "signature": "A0hMyA6w6ISD5pkiScUTBbRZHTEErOIk7dtJk4Ij2aWeQsCpWyX8LaNfev3MllWsRWIW4QYqUrODlzIaNc9HBw==",
+  "digest": "sha256:e15c1ab5880024350eab53473b43e692eb95e6fc21dae2ff8296ec2d7ce2182f",
+  "signedAt": "2026-12-25"
+}
