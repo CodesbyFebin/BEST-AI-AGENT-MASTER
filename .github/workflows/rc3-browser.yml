@@ -126,7 +126,7 @@ jobs:
               await follow('/offline/', 'Open discovery');
 
               await page.goto(BASE + '/compare-pro/');
-              const comparison = page.getByLabel('Comparison', { exact: true });
+              const comparison = page.locator('.atlasSection select');
               const title = await comparison.locator('option').nth(1).textContent();
               await comparison.selectOption({ index: 1 });
               await page.locator('.atlasSection h3').filter({ hasText: title }).waitFor();
