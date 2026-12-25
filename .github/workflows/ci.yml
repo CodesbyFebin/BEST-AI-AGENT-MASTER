@@ -35,6 +35,10 @@ jobs:
           subject-path: |
             dependency-sbom.json
             data/evidence-envelopes.json
+      - name: Verify artifact attestations against expected repository and workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/verify-attestations.sh
       - run: npm run verify:submissions
       - run: npm run verify:catalog
       - run: npm run verify:crawl-graph
