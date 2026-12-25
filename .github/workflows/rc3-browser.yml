@@ -51,7 +51,12 @@ jobs:
             // server and got a 404 instead of the offline fallback) and made
             // WebKit's reload throw "internal error". A dead origin is the
             // condition the service worker actually has to survive.
-            const server = spawn('python3', ['-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'out'], { stdio: 'ignore' });
+            // Threaded server. `python3 -m http.server` is single-threaded: one
+            // stalled connection (WebKit leaves one open) blocks the service worker's
+            // install fetch forever — the registration sat at installing:true in runs
+            // 51851358879, 51853211367, 51853768760 and 51854869551.
+            const serverCode = "import http.server, os\nos.chdir('out')\nhttp.server.ThreadingHTTPServer(('127.0.0.1', 8765), http.server.SimpleHTTPRequestHandler).serve_forever()";
+            const server = spawn('python3', ['-c', serverCode], { stdio: 'ignore' });
             const browser = await ({ chromium, firefox, webkit }[process.env.BROWSER]).launch();
             try {
               for (let i = 0; i < 60; i += 1) {
