@@ -61,6 +61,10 @@ jobs:
 
               const context = await browser.newContext();
               const page = await context.newPage();
+              // Every Playwright action gets a bound. WebKit hung for ~9 minutes on a
+              // reload against a dead origin instead of timing out.
+              page.setDefaultTimeout(20000);
+              context.setDefaultTimeout(20000);
 
               for (const route of ROUTES) {
                 const response = await page.goto(BASE + route);
@@ -80,7 +84,9 @@ jobs:
               server.kill('SIGTERM');
               await new Promise((r) => setTimeout(r, 500));
 
-              await page.reload();
+              // Navigate (not reload) to the cached route while the origin is dead.
+              // page.reload() hung in WebKit against a dead origin.
+              await page.goto(BASE + '/discovery/');
               assert.ok(await page.locator('h1').first().isVisible());
 
               await page.goto(BASE + '/rc3-uncached-navigation/');
@@ -93,4 +99,4 @@ jobs:
             }
           })().catch((e) => { console.error(e); process.exit(1); });
           JS
-          node "$RUNNER_TEMP/rc3/smoke.cjs"
+          timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
