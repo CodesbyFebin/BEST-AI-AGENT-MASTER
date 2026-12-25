@@ -82,6 +82,13 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC7: attestation verification, dependency resolution, benchmark, security review
+
+- **Attestation verification** (`fd0a42c`, `c250e5b`) — `scripts/verify-attestations.sh` runs `gh attestation verify` for `data/evidence-envelopes.json` and `dependency-sbom.json` with `--signer-workflow` (the CI workflow) and `--deny-self-hosted-runners`; CI runs it after attesting. Passed in run 51857522736.
+- **Dependency PRs** — #71 and #67 resolved in `a78b51a`: `@types/node` 26.6.5 → 22.20.8 (matches `engines.node: 22.x`), `js-yaml` 4.3.2 → 5.6.1. Both PRs commented and closed. All checks pass with the bumps.
+- **Reproducible measurement** — `scripts/benchmark-routes.mjs` measures static payload per module route from `out/` (HTML raw/gzip, JS chunk count + total gzip, CSS). Raw output in `data/benchmark-results/route-payloads.json`; command recorded in the file; shown on `/benchmark-lab` labelled as a build measurement, not an agent evaluation. 15 routes, mean HTML gzip 10,624 B, mean JS gzip 185,106 B.
+- **Security review** — `docs/SECURITY-REVIEW-2026-12-25.md`: source-backed findings for the Studio runtime, the evidence verifiers and the service worker, each with file and fixed/open status. Self-review, not an independent audit.
+
 ## RC6: build provenance, PWA cache upgrade, dependency reconciliation
 
 - **Build provenance** — `ci.yml` now requests `id-token: write` + `attestations: write` and runs `actions/attest-build-provenance@v4` over `dependency-sbom.json` and `data/evidence-envelopes.json`. The attestation is stored by GitHub (Sigstore-backed) and verifiable with `gh attestation verify <file> --repo CodesbyFebin/BEST-AI-AGENT-MASTER` — an external anchor for the evidence manifest digest.

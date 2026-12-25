@@ -6,6 +6,7 @@ import {
   EVALUATION_FIELDS,
   PROTOCOL_STEPS
 } from "@/lib/ultimate/benchmark-lab";
+import payloadResults from "@/data/benchmark-results/route-payloads.json";
 
 const description =
   "The Benchmark Lab protocol and result schema for reproducible AI agent evaluations. No result is published without its inputs.";
@@ -32,6 +33,40 @@ export default function BenchmarkLabPage() {
           <span>{EVALUATION_FIELDS.length} required fields</span>
           <span>Validator: scripts/verify-benchmark-lab.mjs</span>
         </div>
+      </section>
+
+      <section>
+        <h2>Published measurement: static payload per module route</h2>
+        <p>
+          One measurement is published — the size of each module route as built. It is not an agent evaluation, and it
+          is labelled as a build measurement: raw numbers, a fixed route list and the exact command that produced them.
+        </p>
+        <p><code>{payloadResults.command}</code></p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Route</th>
+              <th scope="col">HTML gzip</th>
+              <th scope="col">JS gzip</th>
+              <th scope="col">CSS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {payloadResults.routes.map((route) => (
+              <tr key={route.route}>
+                <th scope="row"><code>{route.route}</code></th>
+                <td>{route.htmlGzipBytes.toLocaleString("en-IN")} B</td>
+                <td>{route.scriptGzipBytes.toLocaleString("en-IN")} B</td>
+                <td>{route.cssBytes.toLocaleString("en-IN")} B</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          Across {payloadResults.summary.routeCount} routes: mean HTML gzip {payloadResults.summary.htmlGzipBytesMean.toLocaleString("en-IN")} B,
+          mean JS gzip {payloadResults.summary.scriptGzipBytesMean.toLocaleString("en-IN")} B. Re-run against a fresh build
+          and the numbers are comparable.
+        </p>
       </section>
 
       <section>

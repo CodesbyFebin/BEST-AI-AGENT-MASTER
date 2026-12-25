@@ -31,6 +31,7 @@
     "verify:receipt": "node scripts/verify-execution-receipt.mjs data/sample-execution-receipt.json",
     "studio:run": "node scripts/studio-run.mjs",
     "audit:routes": "node scripts/audit-generated-routes.mjs out --strict",
+    "benchmark:routes": "node scripts/benchmark-routes.mjs out data/benchmark-results/route-payloads.json",
     "test:unit": "node --test tests/*.test.mjs",
     "verify:submissions": "node scripts/validate-submission.mjs",
     "audit:live-hosts": "node scripts/audit-live-hosts.mjs"
