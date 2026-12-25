@@ -25,6 +25,30 @@ const REQUIRED = [
   "x-frame-options"
 ];
 
+import tls from "node:tls";
+
+function checkTls(hostname) {
+  return new Promise((resolve) => {
+    const socket = tls.connect({ host: hostname, servername: hostname, port: 443, timeout: 10000 }, () => {
+      const cert = socket.getPeerCertificate();
+      resolve({
+        authorized: socket.authorized,
+        authorizationError: socket.authorizationError ? String(socket.authorizationError) : null,
+        protocol: socket.getProtocol(),
+        subject: cert.subject?.CN ?? null,
+        issuer: cert.issuer?.O ?? null,
+        validFrom: cert.valid_from ?? null,
+        validTo: cert.valid_to ?? null
+      });
+      socket.end();
+    });
+    socket.on("timeout", () => { socket.destroy(); resolve({ error: "timeout" }); });
+    socket.on("error", (error) => resolve({ error: String(error) }));
+  });
+}
+
+const tlsReport = await checkTls(new URL(origin).hostname);
+
 const controller = new AbortController();
 const timer = setTimeout(() => controller.abort(), 15000);
 
@@ -39,11 +63,12 @@ try {
     url,
     status: response.status,
     finalUrl: response.url,
+    tls: tlsReport,
     headers: Object.fromEntries(REQUIRED.map((header) => [header, response.headers.get(header)])),
     contentSecurityPolicy: response.headers.get("content-security-policy"),
     xPoweredBy: poweredBy,
     missing,
-    ok: response.ok && new URL(response.url).protocol === "https:" && new URL(response.url).origin === new URL(origin).origin && missing.length === 0 && !poweredBy
+    ok: response.ok && tlsReport.authorized === true && new URL(response.url).protocol === "https:" && new URL(response.url).origin === new URL(origin).origin && missing.length === 0 && !poweredBy
   };
 
   console.log(JSON.stringify(report, null, 2));

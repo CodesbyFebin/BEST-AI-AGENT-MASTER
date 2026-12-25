@@ -82,6 +82,15 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC9: fail-closed isolation, CPU rlimit, catalog attestation, live-header job, 12-module checks
+
+- **Fail-closed isolation** — `studio-run.mjs` now refuses to run when `unshare --net` is unavailable unless `--allow-no-isolation` is passed (and the receipt then records `isolation: none`). Tested: with `PATH=/nonexistent` the runner exits non-zero with "OS-level network isolation is unavailable".
+- **CPU rlimit** — the executor chain is wrapped in `prlimit --cpu=<ceil(timeout/1000)>` when `prlimit` exists (RLIMIT_CPU). `prlimit --as` was tried and rejected: V8 reserves a large address space and Node aborts with OOM. Total-process memory (cgroup v2) is still not enforced — `/sys/fs/cgroup` is not writable in this environment.
+- **Catalog attestation** — CI now attests `out/catalog.json` with `actions/attest-build-provenance@v4` after the export build and verifies it with `gh attestation verify --signer-workflow ... --deny-self-hosted-runners`.
+- **Live TLS + headers** — `scripts/verify-live-headers.mjs` also reports the TLS certificate (authorized, protocol, issuer, validity) and `ok` requires `tls.authorized`. A non-blocking CI job `live-headers` runs it against https://bestaiagent.in and uploads `live-headers.json`. The live host is unreachable from this sandbox (TLS handshake fails through the proxy), so the result comes from CI.
+- **12 remaining module checks** — the browser workflow now also exercises atlas (click a node), trust-center, benchmark-lab, compare-pro (select), mcp-intelligence, studio (Add step), market, developers, research-hub, prompt-studio (Use example → Build prompt), india-ai, offline.
+- 46 unit tests.
+
 ## RC8: network-namespace isolation, catalog digest, receipt verifier fix
 
 - **OS-level network isolation** — `studio-run.mjs` probes `unshare --net --map-root-user`; when it works the executor runs in a new network namespace (loopback down — verified: `curl` exits 7 inside). The receipt records `runner.isolation` (`netns` or `none`). Filesystem: Node permission model allow-list. Memory: `--max-old-space-size`. CPU/time: wall-clock timeout. Total-process memory (cgroup) is still not enforced.

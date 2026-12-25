@@ -59,6 +59,34 @@ jobs:
       - name: Static export build for the route audit
         run: GITHUB_PAGES_STATIC=1 npm run build
       - run: npm run audit:routes
+      - name: Attest build provenance for the generated catalog
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: out/catalog.json
+      - name: Verify the catalog attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify out/catalog.json --repo CodesbyFebin/BEST-AI-AGENT-MASTER --signer-workflow CodesbyFebin/BEST-AI-AGENT-MASTER/.github/workflows/ci.yml --deny-self-hosted-runners
+
+  live-headers:
+    # Non-blocking evidence job: records what the live host actually sends.
+    # Expected to report missing headers until the Cloudflare edge rule in
+    # infra/cloudflare/security-headers.md is applied.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check live TLS and security headers
+        continue-on-error: true
+        run: node scripts/verify-live-headers.mjs https://bestaiagent.in | tee live-headers.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-headers
+          path: live-headers.json
+          if-no-files-found: ignore
 
   lighthouse-optional:
     if: ${{ vars.ENABLE_LIGHTHOUSE == 'true' && github.ref == 'refs/heads/main' }}

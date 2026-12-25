@@ -133,6 +133,26 @@ test("a key registered for a different purpose is rejected", () => {
   assert.ok(verify(receipt, history).some((error) => error.includes("not a registered execution-receipt key")));
 });
 
+test("studio-run fails closed when OS-level isolation is unavailable", () => {
+  const dir = mkdtempSync(join(tmpdir(), "studio-test-"));
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        new URL("../scripts/studio-run.mjs", import.meta.url).pathname,
+        "--workflow", new URL("../data/studio-workflow-sample.json", import.meta.url).pathname,
+        "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname,
+        "--receipt", join(dir, "r.json")
+      ],
+      { encoding: "utf8", cwd: new URL("..", import.meta.url).pathname, env: { PATH: "/nonexistent" } }
+    );
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /OS-level network isolation is unavailable/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("studio-run refuses a workflow that asks for network permission", () => {
   const dir = mkdtempSync(join(tmpdir(), "studio-test-"));
   const workflow = JSON.parse(readFileSync(new URL("../data/studio-workflow-sample.json", import.meta.url), "utf8"));

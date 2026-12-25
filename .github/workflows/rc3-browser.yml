@@ -102,6 +102,54 @@ jobs:
               );
               console.log(process.env.BROWSER + ': module interactions passed (discovery search, proof verifier)');
 
+              // ---- functional checks: the remaining 12 modules ----
+              await page.goto(BASE + '/atlas/');
+              assert.ok((await page.locator('svg.atlasExplorer circle').count()) > 10, 'atlas nodes');
+              await page.locator('svg.atlasExplorer circle').first().click();
+              assert.ok(await page.locator('.atlasDetail h3').isVisible(), 'atlas detail panel');
+
+              await page.goto(BASE + '/trust-center/');
+              assert.ok((await page.locator('table tr').count()) > 5, 'trust-center tables');
+              assert.ok((await page.locator('body').innerText()).includes('unreviewed'), 'trust-center review register');
+
+              await page.goto(BASE + '/benchmark-lab/');
+              assert.ok((await page.locator('table tr').count()) >= 15, 'benchmark-lab measurement table');
+
+              await page.goto(BASE + '/compare-pro/');
+              await page.selectOption('select', { index: 1 });
+              assert.ok((await page.locator('table tr').count()) > 1, 'compare-pro matrix');
+
+              await page.goto(BASE + '/mcp-intelligence/');
+              assert.ok((await page.locator('table tr').count()) > 10, 'mcp-intelligence table');
+
+              await page.goto(BASE + '/studio/');
+              await page.click('button:has-text("Add step")');
+              await page.waitForSelector('ol li', { timeout: 15000 });
+              assert.ok((await page.locator('ol li').count()) > 0, 'studio step list');
+
+              await page.goto(BASE + '/market/');
+              assert.ok((await page.locator('table tr').count()) > 10, 'market tables');
+
+              await page.goto(BASE + '/developers/');
+              assert.ok((await page.locator('body').innerText()).includes('curl -s'), 'developers quick start');
+
+              await page.goto(BASE + '/research-hub/');
+              assert.ok((await page.locator('.card').count()) >= 2, 'research-hub cards');
+
+              await page.goto(BASE + '/prompt-studio/');
+              await page.click('button:has-text("Use example")');
+              assert.ok((await page.locator('#prompt-task').inputValue()).length > 10, 'prompt-studio example');
+              await page.click('button:has-text("Build prompt")');
+              assert.ok((await page.locator('textarea[aria-label="Prepared prompt"]').inputValue()).length > 10, 'prompt built');
+
+              await page.goto(BASE + '/india-ai/');
+              assert.ok((await page.locator('.card').count()) >= 5, 'india-ai cards');
+
+              await page.goto(BASE + '/offline/');
+              assert.match(await page.locator('h1').first().innerText(), /offline/i, 'offline page');
+
+              console.log(process.env.BROWSER + ': remaining 12 module checks passed');
+
               // Do not await navigator.serviceWorker.ready: in WebKit it stayed
               // pending for 7 minutes in one run (killed by the step timeout).
               // Register and poll for a controller, with one retry.

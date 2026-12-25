@@ -113,15 +113,17 @@ writeFileSync(snapshotPath, catalogBytes, { mode: 0o600, flag: "wx" });
 writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: snapshotPath }));
 
 // OS-level network isolation: run the executor in a new network namespace with
-// only a down loopback interface. Probed at runtime; falls back to "none" when
-// user namespaces are unavailable (e.g. a host that restricts them) and says so
-// in the receipt.
+// only a down loopback interface. Fail-closed: when user namespaces are not
+// available the run is refused unless --allow-no-isolation is passed explicitly.
 function detectIsolation() {
   if (process.platform !== "linux") return "none";
   const probe = spawnSync("unshare", ["--net", "--map-root-user", "true"], { stdio: "ignore" });
   return probe.status === 0 ? "netns" : "none";
 }
 const isolation = detectIsolation();
+if (isolation === "none" && !args.includes("--allow-no-isolation")) {
+  die("OS-level network isolation is unavailable (unshare --net failed); refusing to run without it. Pass --allow-no-isolation to override, and the receipt will record isolation: none.");
+}
 
 const nodeArgs = [
   `--max-old-space-size=${memoryLimitMb}`,
@@ -132,8 +134,15 @@ const nodeArgs = [
   fileURLToPath(EXECUTOR),
   jobPath
 ];
-const command = isolation === "netns" ? "unshare" : process.execPath;
-const commandArgs = isolation === "netns" ? ["--net", "--map-root-user", process.execPath, ...nodeArgs] : nodeArgs;
+
+// Hard CPU-seconds rlimit (RLIMIT_CPU) around the same chain, when prlimit exists.
+const cpuSeconds = Math.max(1, Math.ceil(timeoutMs / 1000));
+const hasPrlimit = spawnSync("prlimit", ["--cpu=100", "--", "true"], { stdio: "ignore" }).status === 0;
+
+let chain = [process.execPath, ...nodeArgs];
+if (isolation === "netns") chain = ["unshare", "--net", "--map-root-user", ...chain];
+if (hasPrlimit) chain = ["prlimit", `--cpu=${cpuSeconds}`, "--", ...chain];
+const [command, ...commandArgs] = chain;
 
 const startedAt = new Date().toISOString();
 const run = spawnSync(
