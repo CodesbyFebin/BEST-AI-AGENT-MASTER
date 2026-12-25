@@ -85,6 +85,23 @@ jobs:
                 assert.ok(await page.locator('h1').first().isVisible(), route);
               }
 
+              // ---- module interaction: discovery search ----
+              await page.goto(BASE + '/discovery/');
+              await page.fill('input[type="search"]', 'coding agent');
+              await page.click('button[type="submit"]');
+              await page.waitForSelector('.atlasResult', { timeout: 15000 });
+              assert.ok((await page.locator('.atlasResult').count()) > 0, 'discovery returned no results');
+
+              // ---- module interaction: proof verifier ----
+              await page.goto(BASE + '/proof/');
+              await page.click('button:has-text("Recompute SHA-256 in this browser")');
+              await page.waitForFunction(
+                () => /Reproduces|Does not reproduce/.test(document.body.innerText),
+                null,
+                { timeout: 20000 }
+              );
+              console.log(process.env.BROWSER + ': module interactions passed (discovery search, proof verifier)');
+
               // Do not await navigator.serviceWorker.ready: in WebKit it stayed
               // pending for 7 minutes in one run (killed by the step timeout).
               // Register and poll for a controller, with one retry.

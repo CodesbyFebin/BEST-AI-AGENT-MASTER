@@ -3,13 +3,15 @@
   "workflowId": "wf-sample-coding-agent",
   "workflowName": "Sample: resolve a verified coding agent and an MCP server",
   "workflowDigest": "sha256:e8cd52765c934a74d51dde1bde3d3b59abcaf7b35edd11ea74c5912758fd89d0",
+  "catalogDigest": "sha256:3844dadacbd5b7f22a43b796c0c4f93e4a4c90d6d223a9ccb5aca472128923c1",
   "runner": {
     "name": "studio-run",
     "version": "1.0.0",
     "node": "v20.20.2",
     "memoryLimitMb": 128,
     "timeoutMs": 10000,
-    "maxSteps": 50
+    "maxSteps": 50,
+    "isolation": "netns"
   },
   "permissions": {
     "catalogRead": true,
@@ -18,8 +20,8 @@
       "receipt"
     ]
   },
-  "startedAt": "2026-12-25T21:49:00.659Z",
-  "finishedAt": "2026-12-25T21:49:00.730Z",
+  "startedAt": "2026-12-25T22:44:13.625Z",
+  "finishedAt": "2026-12-25T22:44:13.673Z",
   "steps": [
     {
       "index": 0,
@@ -45,7 +47,7 @@
     }
   ],
   "outputDigest": "sha256:9f59eebac1a0c715dde16880374cdd269a05ccff2fa6395ffa309950995e0d5d",
-  "receiptDigest": "sha256:9a956f99857f4bfa7843185c27ca9c8e6abdb573040ad156787bc99f4ed15a79",
-  "signingIdentity": "bestaiagent-studio-2026-12",
-  "signature": "p2OAjR4eLJ/FWcg+zalJ3dxFEocGwkCESliTDPMVAq7lDewFdHzLMwh3HF1wZtxHiscmByCOGFcAURdVCehVDg=="
+  "receiptDigest": "sha256:76e11734c7aa61c98a1d3f4790c9c0821eecd6f736099915729293ef14e2901a",
+  "signingIdentity": "bestaiagent-studio-2026-12-r3",
+  "signature": "cc1mU6ihXuM/OUMADUbue1D5Z+1s4a77eN1BB09Xo82Ej36qO7SaT43Mf/fpM26YGfJQgVf1cbM/uuWLGCZcBA=="
 }

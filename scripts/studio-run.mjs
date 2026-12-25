@@ -112,10 +112,33 @@ const snapshotPath = join(jobDir, "catalog.json");
 writeFileSync(snapshotPath, catalogBytes, { mode: 0o600, flag: "wx" });
 writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: snapshotPath }));
 
+// OS-level network isolation: run the executor in a new network namespace with
+// only a down loopback interface. Probed at runtime; falls back to "none" when
+// user namespaces are unavailable (e.g. a host that restricts them) and says so
+// in the receipt.
+function detectIsolation() {
+  if (process.platform !== "linux") return "none";
+  const probe = spawnSync("unshare", ["--net", "--map-root-user", "true"], { stdio: "ignore" });
+  return probe.status === 0 ? "netns" : "none";
+}
+const isolation = detectIsolation();
+
+const nodeArgs = [
+  `--max-old-space-size=${memoryLimitMb}`,
+  "--experimental-permission",
+  `--allow-fs-read=${fileURLToPath(EXECUTOR)}`,
+  `--allow-fs-read=${jobPath}`,
+  `--allow-fs-read=${snapshotPath}`,
+  fileURLToPath(EXECUTOR),
+  jobPath
+];
+const command = isolation === "netns" ? "unshare" : process.execPath;
+const commandArgs = isolation === "netns" ? ["--net", "--map-root-user", process.execPath, ...nodeArgs] : nodeArgs;
+
 const startedAt = new Date().toISOString();
 const run = spawnSync(
-  process.execPath,
-  [`--max-old-space-size=${memoryLimitMb}`, "--experimental-permission", `--allow-fs-read=${fileURLToPath(EXECUTOR)}`, `--allow-fs-read=${jobPath}`, `--allow-fs-read=${snapshotPath}`, fileURLToPath(EXECUTOR), jobPath],
+  command,
+  commandArgs,
   { encoding: "utf8", maxBuffer: 512000, timeout: timeoutMs, killSignal: "SIGKILL", env: { PATH: process.env.PATH } }
 );
 const finishedAt = new Date().toISOString();
@@ -151,7 +174,8 @@ const body = {
     node: process.version,
     memoryLimitMb,
     timeoutMs,
-    maxSteps: 50
+    maxSteps: 50,
+    isolation
   },
   permissions,
   startedAt,

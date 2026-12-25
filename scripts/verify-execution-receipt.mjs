@@ -34,6 +34,7 @@ const BODY_FIELDS = [
   "workflowId",
   "workflowName",
   "workflowDigest",
+  "catalogDigest",
   "runner",
   "permissions",
   "startedAt",
@@ -50,6 +51,10 @@ export function verifyReceipt(receipt, keyHistory) {
   for (const field of BODY_FIELDS) body[field] = receipt[field];
   const recomputed = sha256(stableStringify(body));
   if (recomputed !== receipt.receiptDigest) errors.push("receiptDigest does not recompute from the body");
+
+  if (typeof receipt.catalogDigest !== "string" || !/^sha256:[0-9a-f]{64}$/.test(receipt.catalogDigest)) {
+    errors.push("catalogDigest is missing or malformed");
+  }
 
   if (Array.isArray(receipt.steps)) {
     const outputDigest = sha256(stableStringify(receipt.steps));

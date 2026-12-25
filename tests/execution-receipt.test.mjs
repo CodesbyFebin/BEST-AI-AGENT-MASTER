@@ -14,8 +14,13 @@ const verify = (candidate, history = keyHistory) => verifyReceipt(candidate, his
 
 test("the committed sample receipt verifies", () => {
   assert.deepEqual(verify(receipt), []);
-  assert.equal(receipt.signingIdentity, "bestaiagent-studio-2026-12");
+  assert.equal(receipt.signingIdentity, "bestaiagent-studio-2026-12-r3");
   assert.ok(receipt.steps.length > 0);
+});
+
+test("the receipt records the isolation mode and the catalog digest", () => {
+  assert.ok(["netns", "none"].includes(receipt.runner.isolation), `unexpected isolation ${receipt.runner.isolation}`);
+  assert.match(receipt.catalogDigest, /^sha256:[0-9a-f]{64}$/);
 });
 
 test("tampering a resolved step is rejected", () => {
@@ -24,6 +29,61 @@ test("tampering a resolved step is rejected", () => {
   const errors = verify(tampered);
   assert.ok(errors.some((error) => error.includes("outputDigest")));
   assert.ok(errors.some((error) => error.includes("receiptDigest")));
+});
+
+test("tampering the catalog digest is rejected", () => {
+  const tampered = clone(receipt);
+  tampered.catalogDigest = "sha256:" + "0".repeat(64);
+  const errors = verify(tampered);
+  assert.ok(errors.some((error) => error.includes("receiptDigest")));
+});
+
+test("a receipt with no catalog digest is rejected", () => {
+  const tampered = clone(receipt);
+  delete tampered.catalogDigest;
+  assert.ok(verify(tampered).some((error) => error.includes("catalogDigest")));
+});
+
+test("studio-run rejects a catalog digest that does not match", () => {
+  const dir = mkdtempSync(join(tmpdir(), "studio-test-"));
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        new URL("../scripts/studio-run.mjs", import.meta.url).pathname,
+        "--workflow", new URL("../data/studio-workflow-sample.json", import.meta.url).pathname,
+        "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname,
+        "--catalog-digest", "sha256:" + "0".repeat(64),
+        "--receipt", join(dir, "r.json")
+      ],
+      { encoding: "utf8", cwd: new URL("..", import.meta.url).pathname }
+    );
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /catalog digest mismatch/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("studio-run refuses a signed receipt without a catalog digest", () => {
+  const dir = mkdtempSync(join(tmpdir(), "studio-test-"));
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        new URL("../scripts/studio-run.mjs", import.meta.url).pathname,
+        "--workflow", new URL("../data/studio-workflow-sample.json", import.meta.url).pathname,
+        "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname,
+        "--key", join(dir, "no-such-key.pem"),
+        "--receipt", join(dir, "r.json")
+      ],
+      { encoding: "utf8", cwd: new URL("..", import.meta.url).pathname }
+    );
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /signed execution requires an independently trusted --catalog-digest/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("tampering the permissions block is rejected", () => {

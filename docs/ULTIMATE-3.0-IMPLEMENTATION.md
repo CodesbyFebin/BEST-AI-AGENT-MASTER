@@ -82,6 +82,15 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC8: network-namespace isolation, catalog digest, receipt verifier fix
+
+- **OS-level network isolation** — `studio-run.mjs` probes `unshare --net --map-root-user`; when it works the executor runs in a new network namespace (loopback down — verified: `curl` exits 7 inside). The receipt records `runner.isolation` (`netns` or `none`). Filesystem: Node permission model allow-list. Memory: `--max-old-space-size`. CPU/time: wall-clock timeout. Total-process memory (cgroup) is still not enforced.
+- **Authenticated catalog digest** (`ee96421`) — the runner hashes the catalog bytes, rejects a `--catalog-digest` mismatch, requires a digest for signed runs, and runs the executor against a private 0600 snapshot. The digest is inside the signed receipt body.
+- **Verifier fix** — `verify-execution-receipt.mjs` now includes `catalogDigest` in the digest fields and rejects a missing/malformed digest. Without this a fresh RC8 receipt failed verification (reproduced locally).
+- **Key rotation** — `bestaiagent-studio-2026-12` → `-r2` → `-r3` (active). Sample receipt re-signed by `-r3` with the new body; old entries retired in `data/proof-key-history.json`.
+- **Interaction tests** — the browser workflow now also exercises the discovery search (type → submit → results) and the proof verifier button (recompute → result text).
+- 45 unit tests (was 40).
+
 ## RC7: attestation verification, dependency resolution, benchmark, security review
 
 - **Attestation verification** (`fd0a42c`, `c250e5b`) — `scripts/verify-attestations.sh` runs `gh attestation verify` for `data/evidence-envelopes.json` and `dependency-sbom.json` with `--signer-workflow` (the CI workflow) and `--deny-self-hosted-runners`; CI runs it after attesting. Passed in run 51857522736.
