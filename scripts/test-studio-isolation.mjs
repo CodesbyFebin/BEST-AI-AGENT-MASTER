@@ -16,9 +16,9 @@ try {
     import fs from 'node:fs';
     import net from 'node:net';
     import { spawnSync } from 'node:child_process';
-    assert.throws(() => fs.readFileSync('/etc/passwd'), /denied/i);
-    assert.throws(() => fs.writeFileSync('/job.json', 'tampered'), /denied/i);
-    assert.throws(() => spawnSync('true'), /denied/i);
+    assert.throws(() => fs.readFileSync('/etc/passwd'), { code: "ERR_ACCESS_DENIED" });
+    assert.throws(() => fs.writeFileSync('/job.json', 'tampered'), { code: "ERR_ACCESS_DENIED" });
+    assert.throws(() => spawnSync('true'), { code: "ERR_ACCESS_DENIED" });
     assert.equal(fs.readFileSync('/sys/fs/cgroup/memory.max', 'utf8').trim(), String(256 * 1024 * 1024));
     assert.equal(fs.readFileSync('/sys/fs/cgroup/memory.swap.max', 'utf8').trim(), '0');
     assert.equal(fs.readFileSync('/sys/fs/cgroup/pids.max', 'utf8').trim(), '32');
