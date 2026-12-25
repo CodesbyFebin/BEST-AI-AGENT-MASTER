@@ -153,8 +153,9 @@ jobs:
           # WebKit intermittently leaves the service-worker registration stuck in
           # "installing" (runs 51851358879, 51853211367, 51853768760). A fresh
           # browser session usually succeeds, so retry the whole session once.
-          for attempt in 1 2; do
+          for attempt in 1 2 3; do
             if timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"; then exit 0; fi
             echo "browser session attempt $attempt failed"
+            sleep 3
           done
           exit 1
