@@ -31,6 +31,10 @@ const ROOT = new URL("..", import.meta.url);
 const ENVELOPES_PATH = new URL("data/evidence-envelopes.json", ROOT);
 const KEY_ID = "bestaiagent-proof-2026-12-r2";
 const SCHEMA_VERSION = 1;
+// RC1 historical checkpoint; changes require independent maintainer approval.
+const TRUSTED_KEY = "MADdfMcRCX89dnG+xkeuSidQGelMzVpjgPMT+n5leYQ=";
+const TRUSTED_ROOT = "sha256:36c52893944018acadf004ede89d589dd5f36dd7075af7200cf739c9b9021de0";
+const TRUSTED_COUNT = 69;
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -138,13 +142,14 @@ if (flag("--report")) {
     publicKey = pair.publicKey;
     const keyOut = valueOf("--key-out");
     if (keyOut) {
-      writeFileSync(keyOut, privateKey.export({ format: "pem", type: "pkcs8" }));
+      writeFileSync(keyOut, privateKey.export({ format: "pem", type: "pkcs8" }), { mode: 0o600, flag: "wx" });
       console.log(`Private key written to ${keyOut} — keep it out of the repository.`);
     } else {
       console.log("No --key or --key-out given; the private key was discarded.");
     }
   }
 
+  if (publicKeyToBase64(publicKey) !== TRUSTED_KEY) throw new Error("Signing key is not authorized for this historical identity");
   const envelopes = buildEnvelopes().map((envelope) => ({
     ...envelope,
     signature: sign(null, Buffer.from(envelope.envelopeDigest), privateKey).toString("base64")
@@ -156,10 +161,14 @@ if (flag("--report")) {
 } else if (flag("--verify")) {
   const payload = JSON.parse(readFileSync(ENVELOPES_PATH, "utf8"));
   const errors = [];
-  const publicKey = publicKeyFromBase64(payload.signingIdentity.publicKey);
+  if (payload.schemaVersion !== SCHEMA_VERSION || payload.algorithm !== "ed25519" || payload.envelopeCanonicalization !== "js-sorted-compact-v1" || payload.signingIdentity?.keyId !== KEY_ID || payload.signingIdentity?.publicKey !== TRUSTED_KEY || payload.count !== TRUSTED_COUNT || payload.envelopes?.length !== TRUSTED_COUNT || payload.rootDigest !== TRUSTED_ROOT) throw new Error("Historical checkpoint mismatch");
+  const expected = buildEnvelopes();
+  if (expected.length !== TRUSTED_COUNT) throw new Error("Source receipt count mismatch");
+  const publicKey = publicKeyFromBase64(TRUSTED_KEY);
   let previous = null;
 
-  for (const envelope of payload.envelopes) {
+  for (const [index, envelope] of payload.envelopes.entries()) {
+    if (stableStringify(envelopePayload(envelope)) !== stableStringify(envelopePayload(expected[index]))) errors.push(`${envelope.receiptId}: source receipt mismatch`);
     const expectedDigest = sha256(stableStringify(envelopePayload(envelope)));
     if (expectedDigest !== envelope.envelopeDigest) {
       errors.push(`${envelope.receiptId}: envelope digest mismatch`);
