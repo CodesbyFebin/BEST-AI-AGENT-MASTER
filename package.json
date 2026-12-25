@@ -27,6 +27,7 @@
     "verify:gitbook-release": "node scripts/verify-gitbook-inventory.mjs --strict",
     "verify:proof": "node scripts/proof-sign.mjs --report",
     "verify:proof-signature": "node scripts/proof-sign.mjs --verify",
+    "verify:envelopes": "node scripts/evidence-envelopes.mjs --verify",
     "test:unit": "node --test tests/*.test.mjs",
     "verify:submissions": "node scripts/validate-submission.mjs",
     "audit:live-hosts": "node scripts/audit-live-hosts.mjs"

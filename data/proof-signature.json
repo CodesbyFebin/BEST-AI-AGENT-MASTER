@@ -1,8 +1,8 @@
 {
   "algorithm": "ed25519",
-  "keyId": "bestaiagent-proof-2026-12",
-  "publicKey": "sRRC8IqFec1Rifv7ETFWF/jXR7JGRAebZ7dRdrgLrRA=",
-  "signature": "A0hMyA6w6ISD5pkiScUTBbRZHTEErOIk7dtJk4Ij2aWeQsCpWyX8LaNfev3MllWsRWIW4QYqUrODlzIaNc9HBw==",
-  "digest": "sha256:e15c1ab5880024350eab53473b43e692eb95e6fc21dae2ff8296ec2d7ce2182f",
+  "keyId": "bestaiagent-proof-2026-12-r2",
+  "publicKey": "MADdfMcRCX89dnG+xkeuSidQGelMzVpjgPMT+n5leYQ=",
+  "signature": "hoFMws3kWLdZaSRQOxFdP792FWBc48bWxV+kFjEdzDAkcXvcjkO/vPHDNHVp3TpVo9ZmiDT0mjpeoyeNJlUqAQ==",
+  "digest": "sha256:8841ab8f1003630002d1d93d1744464e93f795e891146b1a56c2e31eb065ea3e",
   "signedAt": "2026-12-25"
 }

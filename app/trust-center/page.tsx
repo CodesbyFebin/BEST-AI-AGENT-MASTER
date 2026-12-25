@@ -60,9 +60,11 @@ export default function TrustCenterPage() {
         </table>
         <p>
           <strong>Hash reproducibility:</strong> {proof.summary.reproduces} of {proof.summary.total} recorded
-          content hashes recompute from their committed snapshot; {proof.summary.doesNotReproduce} do not. See the{" "}
-          <Link href="/proof">Proof Registry</Link> for the per-receipt result. This is a real integrity finding, not a
-          display detail, and it is not resolved yet.
+          content hashes recompute from their committed snapshot; {proof.summary.doesNotReproduce} do not. The 69
+          receipts were produced with two canonicalization conventions (19 js-sorted-compact-v1, 50
+          python-sorted-spaced-v1) — both ordinary SHA-256 over the same snapshot. See the{" "}
+          <Link href="/proof">Proof Registry</Link> for the per-receipt result and the signed evidence envelopes that
+          bind source URL, retrieval time and entity.
         </p>
       </section>
 

@@ -13,42 +13,27 @@
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import {
+  detectCanonicalization,
+  loadEvidence,
+  serializeCanonical,
+  sha256,
+  stableStringify
+} from "./lib/evidence-source.mjs";
 
 const ROOT = new URL("..", import.meta.url);
-
-function stableStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-function loadEvidence() {
-  const repoSnapshot = (id, fullName, defaultBranch, archived, visibility, size) => ({
-    id, fullName, defaultBranch, archived, visibility, size
-  });
-
-  const extract = (file) => {
-    const source = readFileSync(new URL(`lib/${file}`, ROOT), "utf8");
-    const start = source.indexOf("= [");
-    if (start === -1) throw new Error(`Could not find array literal in lib/${file}`);
-    const end = source.lastIndexOf("];");
-    if (end === -1) throw new Error(`Could not find array terminator in lib/${file}`);
-    const literal = source.slice(start + 2, end + 1);
-    return new Function("repoSnapshot", `return ${literal};`)(repoSnapshot);
-  };
-
-  return [...extract("evidence.ts"), ...extract("recovery-evidence.ts")];
-}
 
 function buildRegistry() {
   const evidence = loadEvidence();
   const records = evidence.map((record) => {
-    const recomputedHash = `sha256:${createHash("sha256").update(stableStringify(record.snapshot)).digest("hex")}`;
+    const canonicalization = detectCanonicalization(record.snapshot, record.contentHash);
+    const recomputedHash = canonicalization
+      ? sha256(serializeCanonical(canonicalization, record.snapshot))
+      : sha256(serializeCanonical("js-sorted-compact-v1", record.snapshot));
     return {
       evidenceId: record.id,
+      canonicalization,
       recordedHash: record.contentHash,
       recomputedHash,
       reproduces: recomputedHash === record.contentHash
@@ -56,10 +41,15 @@ function buildRegistry() {
   });
 
   const digestInput = records
-    .map(({ evidenceId, recordedHash, recomputedHash }) => ({ evidenceId, recordedHash, recomputedHash }))
+    .map(({ evidenceId, recordedHash, recomputedHash, canonicalization }) => ({
+      evidenceId,
+      recordedHash,
+      recomputedHash,
+      canonicalization
+    }))
     .sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
 
-  const digest = `sha256:${createHash("sha256").update(stableStringify(digestInput)).digest("hex")}`;
+  const digest = sha256(stableStringify(digestInput));
   const reproduces = records.filter((record) => record.reproduces).length;
 
   return { records, digest, summary: { total: records.length, reproduces, doesNotReproduce: records.length - reproduces } };
@@ -73,12 +63,18 @@ const valueOf = (name) => {
 };
 
 const signaturePath = new URL("data/proof-signature.json", ROOT);
-const KEY_ID = "bestaiagent-proof-2026-12";
+const KEY_ID = "bestaiagent-proof-2026-12-r2";
 
 const registry = buildRegistry();
 
 if (flag("--report")) {
   console.log(`Proof Registry: ${registry.summary.total} receipts, ${registry.summary.reproduces} reproduce, ${registry.summary.doesNotReproduce} do not.`);
+  const byVersion = {};
+  for (const record of registry.records) {
+    const key = record.canonicalization ?? "unresolved";
+    byVersion[key] = (byVersion[key] ?? 0) + 1;
+  }
+  console.log(`canonicalization: ${JSON.stringify(byVersion)}`);
   console.log(`registry digest: ${registry.digest}`);
   for (const record of registry.records.filter((entry) => !entry.reproduces)) {
     console.log(`  mismatch ${record.evidenceId}`);

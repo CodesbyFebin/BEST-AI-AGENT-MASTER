@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { stableStringify } from "@/lib/ultimate/canonical";
+import { serializeCanonical, type CanonicalizationId } from "@/lib/ultimate/canonicalization";
 
 export type ProofVerifierRecord = {
   evidenceId: string;
@@ -9,6 +9,7 @@ export type ProofVerifierRecord = {
   recordedHash: string;
   recomputedHash: string;
   reproduces: boolean;
+  canonicalization: CanonicalizationId | null;
   snapshot: unknown;
 };
 
@@ -59,12 +60,13 @@ export function ProofVerifier({
     if (!selected) return;
     setBusy(true);
     try {
-      const canonical = stableStringify(selected.snapshot);
+      const version = selected.canonicalization ?? "js-sorted-compact-v1";
+      const canonical = serializeCanonical(version, selected.snapshot);
       const computed = await sha256Hex(canonical);
       setHashResult(
         computed === selected.recordedHash
-          ? `Reproduces. Recomputed ${computed} matches the recorded receipt.`
-          : `Does not reproduce. Recorded ${selected.recordedHash}; recomputed ${computed}.`
+          ? `Reproduces under ${version}. Recomputed ${computed} matches the recorded receipt.`
+          : `Does not reproduce under ${version}. Recorded ${selected.recordedHash}; recomputed ${computed}.`
       );
     } catch (error) {
       setHashResult(`Could not compute: ${error instanceof Error ? error.message : String(error)}`);
@@ -125,7 +127,7 @@ export function ProofVerifier({
 
       {selected ? (
         <pre className="atlasCostOutput" style={{ whiteSpace: "pre-wrap" }}>
-          {stableStringify(selected.snapshot)}
+          {serializeCanonical(selected.canonicalization ?? "js-sorted-compact-v1", selected.snapshot)}
         </pre>
       ) : null}
 

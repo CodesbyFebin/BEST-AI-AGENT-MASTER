@@ -44,41 +44,55 @@ from that registry so the two cannot drift.
 - **The offline page is noindex** and is the one module route deliberately kept
   out of the sitemap (a test asserts both halves).
 
-## Open finding: evidence hashes that do not reproduce
+## Resolved finding: the 50 "non-reproducing" evidence hashes
 
 The Proof Registry recomputes every evidence `contentHash` from its committed
-snapshot using the convention the records were produced with — `sha256` over
-the canonical (sorted-key) JSON of the snapshot object.
+snapshot. On the first pass 19 of 69 reproduced and 50 did not.
 
-Result: **19 of 69 receipts reproduce, 50 do not.**
+**Resolution: all 69 reproduce.** The 50 were not forgeries — they were hashed
+with a different canonicalization. Two conventions are in use:
 
-- The 19 that reproduce were all retrieved `2026-08-20`.
-- The 50 that do not were all retrieved `2026-08-30`.
-- No canonicalisation variant tried (snapshot-only, with `sourceUrl`/`retrievedAt`,
-  insertion order, key subsets) produces the recorded hash for the 2026-08-30
-  batch.
+| Canonicalization | Receipts | Retrieved |
+| --- | --- | --- |
+| `js-sorted-compact-v1` — `JSON.stringify`, sorted keys, no whitespace | 19 | 2026-08-20 |
+| `python-sorted-spaced-v1` — Python `json.dumps(sort_keys=True)` defaults | 50 | 2026-08-30 |
 
-This is a real integrity gap and it is **not resolved**. The hashes were not
-rewritten to make the check pass: the snapshot is the evidence, and silently
-re-hashing it would destroy the only thing that lets a reader tell the
-difference. Resolving it needs either the original snapshots the 2026-08-30
-batch was hashed from, or a deliberate decision to recompute and re-date those
-receipts.
+Same snapshot, same SHA-256, different bytes: Python's default separators put a
+space after each comma and colon, JS's do not. No hash was rewritten. The fix
+is that verification now names the canonicalization version it used
+(`lib/ultimate/canonicalization.ts`) instead of assuming one.
 
-Note also that the evidence hash binds the snapshot only — not `sourceUrl` and
-not `retrievedAt`. A matching digest therefore proves the snapshot has not
-changed; it does not prove which URL it came from or when it was fetched.
+## Signed evidence envelopes
+
+The raw `contentHash` binds the snapshot only — not `sourceUrl`, not
+`retrievedAt`, not the entity, not the canonicalization. `data/evidence-envelopes.json`
+adds those, chains each receipt to the one before it, and signs the result.
+
+Each of the 69 envelopes binds: `receiptId`, `entityId`, `sourceUrl`,
+`retrievedAt`, `canonicalization`, `snapshotDigest`, `recordedHash`,
+`previousEnvelopeDigest`, `signingIdentity` — with an Ed25519 signature over
+that digest. `rootDigest` is the last envelope's digest; the chain is checked
+by `node scripts/evidence-envelopes.mjs --verify`.
+
+A valid signature establishes **receipt integrity**: this snapshot, at this
+timestamp, for this entity, from this URL, unchanged since signing. It does not
+establish that the underlying source claim is accurate.
+
+Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
+digest (`data/proof-signature.json`). The private key was generated, used to
+sign, and discarded; it is not in the repository or its history.
 
 ## Still open from the release gates
 
 | Gate | State |
 | --- | --- |
-| Resolve verified security findings | Partly: review register added and wired, still empty. 50 non-reproducing hashes unresolved. |
-| Deployment-specific security headers | **Not done.** `next.config.ts` `headers()` returns `[]` under `GITHUB_PAGES_STATIC=1` and GitHub Pages cannot send custom headers. Needs an edge (Cloudflare) rule, which is outside this repository. |
-| Lockfile review | Not done — no dependency was added or changed by this work. |
+| Resolve verified security findings | Review register added and wired, still empty (no manual review done). Evidence hash finding resolved: 69/69 reproduce. |
+| Deployment-specific security headers | **Not done.** GitHub Pages cannot send custom headers and `next.config.ts` `headers()` returns `[]` under static export. See `infra/cloudflare/security-headers.md` and `scripts/verify-live-headers.mjs`; the rule has to be applied on the Cloudflare account. |
+| Dependency reconciliation | Done as analysis — `docs/DEPENDENCY-RECONCILIATION-2026-12-25.md`. No dependency changed; #70/#69 would downgrade. |
 | Browser checks | Not done in this environment. |
-| Live TLS / redirects / GSC | Not done. |
-| Dependency PRs #63–#71 | Untouched, still open. |
+| Live TLS / redirects / GSC | Not done — the live host was unreachable from the build environment. |
+| Reproducible benchmarks | No result published; protocol + validator only. |
+| Real secure Agent Studio execution | Not done — a static export has no request-time server; Studio validates and emits a run plan. |
 
 ## Verification commands
 
@@ -87,8 +101,10 @@ npm ci
 npm run typecheck
 npm run lint
 npm run test:unit
-npm run verify:proof            # 69 receipts, 19 reproduce, 50 do not
+npm run verify:proof            # 69 receipts, 69 reproduce
 npm run verify:proof-signature  # Ed25519 signature over the current digest
+npm run verify:envelopes        # chain + 69 envelope signatures
+node scripts/verify-live-headers.mjs https://bestaiagent.in
 node scripts/verify-benchmark-lab.mjs path/to/evaluation.json
 GITHUB_PAGES_STATIC=1 npm run build
 ```
