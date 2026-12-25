@@ -38,11 +38,12 @@ try {
   const report = {
     url,
     status: response.status,
+    finalUrl: response.url,
     headers: Object.fromEntries(REQUIRED.map((header) => [header, response.headers.get(header)])),
     contentSecurityPolicy: response.headers.get("content-security-policy"),
     xPoweredBy: poweredBy,
     missing,
-    ok: missing.length === 0 && !poweredBy
+    ok: response.ok && new URL(response.url).protocol === "https:" && new URL(response.url).origin === new URL(origin).origin && missing.length === 0 && !poweredBy
   };
 
   console.log(JSON.stringify(report, null, 2));
