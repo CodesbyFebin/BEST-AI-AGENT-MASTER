@@ -32,37 +32,64 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory out &
-          trap 'kill $!' EXIT
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           cat > "$RUNNER_TEMP/rc3/smoke.cjs" <<'JS'
           const { chromium, firefox, webkit } = require('playwright');
           const assert = require('node:assert/strict');
+          const { spawn } = require('node:child_process');
+
+          const BASE = 'http://127.0.0.1:8765';
+          const ROUTES = [
+            '/', '/atlas/', '/trust-center/', '/proof/', '/benchmark-lab/', '/discovery/',
+            '/compare-pro/', '/mcp-intelligence/', '/studio/', '/market/', '/developers/',
+            '/offline/', '/research-hub/', '/prompt-studio/', '/india-ai/'
+          ];
+
           (async () => {
-            const browser = await ({chromium, firefox, webkit}[process.env.BROWSER]).launch();
+            // The origin server is a child process so the test can stop it to go
+            // offline. context.setOffline() alone does not reliably block
+            // service-worker fetches in every engine — the earlier run reached the
+            // real server and got a 404 instead of the offline fallback.
+            const server = spawn('python3', ['-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'out'], { stdio: 'ignore' });
+            const browser = await ({ chromium, firefox, webkit }[process.env.BROWSER]).launch();
             try {
+              for (let i = 0; i < 60; i += 1) {
+                try { const r = await fetch(BASE + '/'); if (r.ok) break; } catch {}
+                await new Promise((r) => setTimeout(r, 250));
+              }
+
               const context = await browser.newContext();
               const page = await context.newPage();
-              const base = 'http://127.0.0.1:8765';
-              for (const route of ['/', '/atlas/', '/trust-center/', '/proof/', '/benchmark-lab/', '/discovery/', '/compare-pro/', '/mcp-intelligence/', '/studio/', '/market/', '/developers/', '/offline/', '/research-hub/', '/prompt-studio/', '/india-ai/']) {
-                const response = await page.goto(base + route);
+
+              for (const route of ROUTES) {
+                const response = await page.goto(BASE + route);
                 assert.equal(response.status(), 200, route);
                 assert.ok(await page.locator('h1').first().isVisible(), route);
               }
+
               await page.evaluate(async () => {
                 await navigator.serviceWorker.register('/sw.js');
                 await navigator.serviceWorker.ready;
               });
               await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-              await page.goto(base + '/discovery/');
+
+              await page.goto(BASE + '/discovery/');
               await page.waitForFunction(async () => !!(await caches.match(location.href)));
+
+              server.kill('SIGTERM');
+              await new Promise((r) => setTimeout(r, 500));
               await context.setOffline(true);
+
               await page.reload();
               assert.ok(await page.locator('h1').first().isVisible());
-              await page.goto(base + '/rc3-uncached-navigation/');
+
+              await page.goto(BASE + '/rc3-uncached-navigation/');
               assert.match(await page.locator('h1').first().innerText(), /you are offline/i);
+
               console.log(process.env.BROWSER + ': route and offline checks passed');
-            } finally { await browser.close(); }
-          })().catch(e => { console.error(e); process.exitCode = 1; });
+            } finally {
+              server.kill('SIGTERM');
+              await browser.close();
+            }
+          })().catch((e) => { console.error(e); process.exit(1); });
           JS
           node "$RUNNER_TEMP/rc3/smoke.cjs"
