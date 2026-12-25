@@ -82,6 +82,13 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC6: build provenance, PWA cache upgrade, dependency reconciliation
+
+- **Build provenance** — `ci.yml` now requests `id-token: write` + `attestations: write` and runs `actions/attest-build-provenance@v4` over `dependency-sbom.json` and `data/evidence-envelopes.json`. The attestation is stored by GitHub (Sigstore-backed) and verifiable with `gh attestation verify <file> --repo CodesbyFebin/BEST-AI-AGENT-MASTER` — an external anchor for the evidence manifest digest.
+- **PWA cache upgrade** — the browser workflow rewrites `out/sw.js` cache name `bestaiagent-v1` → `bestaiagent-v2`, reloads, and asserts `caches.keys()` contains v2 and no longer contains v1, then continues the offline checks against v2. Restores sw.js in `finally`.
+- **Dependency PR reconciliation** — #70, #69, #66 commented and closed as superseded; #71 and #67 commented and left open. See `docs/DEPENDENCY-RECONCILIATION-2026-12-25.md`.
+- **RC6 runtime hardening (8dee079)** — Node permission model for the Studio child (`--experimental-permission --allow-fs-read` for executor/job/catalog), bounded timeout (100–30000 ms) and heap (32–256 MB), 256 KB workflow / 16 MB catalog input caps, 512 KB child output buffer, private-key file mode check, receipt write with `flag: "wx"` + `0600`.
+
 ## RC5: restricted Studio execution, execution receipts, route audit
 
 - **Studio runtime** — `scripts/studio-run.mjs` validates a workflow, checks the permissions it asks for, spawns `scripts/lib/studio-exec.mjs` with `--max-old-space-size` and a timeout, resolves every step against `out/catalog.json`, and writes an execution receipt. Only `catalogRead: true`, `network: false`, `fsWrite: ["receipt"]` are granted; anything else is refused before the executor starts. Network is disabled in the child by replacing `fetch` with a thrower.

@@ -5,6 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
+  # build provenance attestation (actions/attest-build-provenance)
+  id-token: write
+  attestations: write
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -26,6 +29,12 @@ jobs:
           name: dependency-sbom
           path: dependency-sbom.json
           if-no-files-found: error
+      - name: Attest build provenance for the SBOM and the evidence manifest
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dependency-sbom.json
+            data/evidence-envelopes.json
       - run: npm run verify:submissions
       - run: npm run verify:catalog
       - run: npm run verify:crawl-graph

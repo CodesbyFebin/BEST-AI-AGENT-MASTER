@@ -36,6 +36,7 @@ jobs:
           const { chromium, firefox, webkit } = require('playwright');
           const assert = require('node:assert/strict');
           const { spawn } = require('node:child_process');
+          const fs = require('node:fs');
 
           const BASE = 'http://127.0.0.1:8765';
           const ROUTES = [
@@ -43,6 +44,13 @@ jobs:
             '/compare-pro/', '/mcp-intelligence/', '/studio/', '/market/', '/developers/',
             '/offline/', '/research-hub/', '/prompt-studio/', '/india-ai/'
           ];
+
+          // PWA cache-upgrade test rewrites out/sw.js (cache name v1 -> v2) and
+          // restores it. Normalise first so a previous failed attempt cannot
+          // leave the checkout on v2.
+          const SW_PATH = 'out/sw.js';
+          const SW_V1 = fs.readFileSync(SW_PATH, 'utf8').replace(/bestaiagent-v2/g, 'bestaiagent-v1');
+          fs.writeFileSync(SW_PATH, SW_V1);
 
           (async () => {
             // The origin server is a child process so the test can stop it to go
@@ -113,6 +121,16 @@ jobs:
               await page.goto(BASE + '/discovery/');
               await page.waitForFunction(async () => !!(await caches.match(location.href)));
 
+              // ---- PWA cache upgrade: v1 -> v2 ----
+              fs.writeFileSync(SW_PATH, SW_V1.replace('bestaiagent-v1', 'bestaiagent-v2'));
+              await page.goto(BASE + '/discovery/');
+              await page.waitForFunction(async () => (await caches.keys()).includes('bestaiagent-v2'), null, { timeout: 30000 });
+              await page.waitForFunction(async () => !(await caches.keys()).includes('bestaiagent-v1'), null, { timeout: 30000 });
+              console.log(process.env.BROWSER + ': cache upgrade v1 -> v2 replaced the old cache');
+
+              await page.goto(BASE + '/discovery/');
+              await page.waitForFunction(async () => !!(await caches.match(location.href)));
+
               server.kill('SIGTERM');
               await new Promise((r) => setTimeout(r, 500));
 
@@ -127,6 +145,7 @@ jobs:
               console.log(process.env.BROWSER + ': route and offline checks passed');
             } finally {
               server.kill('SIGTERM');
+              fs.writeFileSync(SW_PATH, SW_V1);
               await browser.close();
             }
           })().catch((e) => { console.error(e); process.exit(1); });

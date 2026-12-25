@@ -54,3 +54,16 @@ and why it should not be merged as-is.
 None of these were applied here: each needs a lockfile regeneration and a full
 `npm run verify` run, and the major-version ones need a browser pass this
 environment cannot do.
+
+## Actions taken (2026-12-25)
+
+| PR | Action | Reason |
+| --- | --- | --- |
+| #70 `next` | commented + **closed** | would downgrade 16.5.3 → 16.4.5 |
+| #69 `eslint-config-next` | commented + **closed** | would downgrade 16.5.3 → 16.4.5 |
+| #66 `react` / `@types/react` | commented + **closed** | React half already landed (19.3.1); the `@types` half is stale |
+| #71 `@types/node` | commented, left open | target stale; should align to the 22.x line that matches `engines.node` |
+| #67 `js-yaml` | commented, left open | major bump; needs migration check + regression run |
+
+No dependency version was changed in `package.json` by this reconciliation.
+Closed PRs can be reopened if the decision is reversed.
