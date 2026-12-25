@@ -99,15 +99,10 @@ jobs:
                     scope: r.scope, active: !!r.active, installing: !!r.installing, waiting: !!r.waiting
                   }))
                 }));
-                console.error('no controller after 30s: ' + JSON.stringify(state));
-                await page.evaluate(async () => {
-                  for (const registration of await navigator.serviceWorker.getRegistrations()) {
-                    await registration.unregister();
-                  }
-                  await navigator.serviceWorker.register('/sw.js');
-                });
-                await page.goto(BASE + '/discovery/');
-                if (!(await waitForController(60000))) throw new Error('service worker never took control');
+                // Fail fast: an in-script unregister+re-register hung in WebKit
+                // (run 51853768760 hit the 420s step timeout). The shell retries
+                // the whole session with a fresh browser instead.
+                throw new Error('no controller after 30s: ' + JSON.stringify(state));
               }
 
               await page.goto(BASE + '/discovery/');
@@ -131,4 +126,11 @@ jobs:
             }
           })().catch((e) => { console.error(e); process.exit(1); });
           JS
-          timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
+          # WebKit intermittently leaves the service-worker registration stuck in
+          # "installing" (runs 51851358879, 51853211367, 51853768760). A fresh
+          # browser session usually succeeds, so retry the whole session once.
+          for attempt in 1 2; do
+            if timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"; then exit 0; fi
+            echo "browser session attempt $attempt failed"
+          done
+          exit 1
