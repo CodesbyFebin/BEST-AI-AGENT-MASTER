@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "note": "Signing identities for the evidence envelopes and the Proof Registry digest. Exactly one key may be active. A retired key may not sign again; a revoked key must never be trusted. The pinned checkpoint in scripts/evidence-envelopes.mjs must name the active key. Rotation and revocation procedure: docs/KEY-ROTATION.md.",
+  "keys": [
+    {
+      "keyId": "bestaiagent-proof-2026-12",
+      "algorithm": "ed25519",
+      "publicKey": "sRRC8IqFec1Rifv7ETFWF/jXR7JGRAebZ7dRdrgLrRA=",
+      "status": "retired",
+      "createdAt": "2026-12-25",
+      "retiredAt": "2026-12-25",
+      "reason": "Rotated: the Proof Registry digest changed when the evidence canonicalization fix landed (917ae3d). The private half was discarded after first signing and cannot sign again.",
+      "supersededBy": "bestaiagent-proof-2026-12-r2"
+    },
+    {
+      "keyId": "bestaiagent-proof-2026-12-r2",
+      "algorithm": "ed25519",
+      "publicKey": "MADdfMcRCX89dnG+xkeuSidQGelMzVpjgPMT+n5leYQ=",
+      "status": "active",
+      "createdAt": "2026-12-25",
+      "retiredAt": null,
+      "reason": "Current signing identity for the 69 evidence envelopes and the Proof Registry digest.",
+      "supersededBy": null
+    }
+  ]
+}

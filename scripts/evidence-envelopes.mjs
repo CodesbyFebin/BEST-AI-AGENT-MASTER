@@ -15,26 +15,38 @@
  * A valid signature establishes receipt integrity: this snapshot, at this
  * timestamp, for this entity, from this URL, unchanged since signing. It does
  * NOT establish that the underlying source claim is accurate.
+ *
+ * The verification logic lives in scripts/lib/envelope-check.mjs so the
+ * tampering tests run exactly the same checks as this CLI.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import {
-  detectCanonicalization,
-  loadEvidence,
-  serializeCanonical,
-  sha256,
-  stableStringify
-} from "./lib/evidence-source.mjs";
+  ENVELOPE_CANONICALIZATION,
+  buildEnvelopes,
+  verifyEnvelopeSet
+} from "./lib/envelope-check.mjs";
 
 const ROOT = new URL("..", import.meta.url);
 const ENVELOPES_PATH = new URL("data/evidence-envelopes.json", ROOT);
+const KEY_HISTORY_PATH = new URL("data/proof-key-history.json", ROOT);
 const KEY_ID = "bestaiagent-proof-2026-12-r2";
 const SCHEMA_VERSION = 1;
 // RC1 historical checkpoint; changes require independent maintainer approval.
 const TRUSTED_KEY = "MADdfMcRCX89dnG+xkeuSidQGelMzVpjgPMT+n5leYQ=";
 const TRUSTED_ROOT = "sha256:36c52893944018acadf004ede89d589dd5f36dd7075af7200cf739c9b9021de0";
 const TRUSTED_COUNT = 69;
+
+const TRUSTED = {
+  schemaVersion: SCHEMA_VERSION,
+  algorithm: "ed25519",
+  envelopeCanonicalization: ENVELOPE_CANONICALIZATION,
+  keyId: KEY_ID,
+  publicKey: TRUSTED_KEY,
+  count: TRUSTED_COUNT,
+  rootDigest: TRUSTED_ROOT
+};
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -43,71 +55,33 @@ const valueOf = (name) => {
   return index === -1 ? null : args[index + 1] ?? null;
 };
 
-/** The fields the envelope digest covers — everything except the digest and signature. */
-function envelopePayload(envelope) {
-  return {
-    receiptId: envelope.receiptId,
-    entityId: envelope.entityId,
-    sourceUrl: envelope.sourceUrl,
-    retrievedAt: envelope.retrievedAt,
-    canonicalization: envelope.canonicalization,
-    snapshotDigest: envelope.snapshotDigest,
-    recordedHash: envelope.recordedHash,
-    previousEnvelopeDigest: envelope.previousEnvelopeDigest,
-    signingIdentity: envelope.signingIdentity
-  };
-}
-
-function buildEnvelopes() {
-  const evidence = loadEvidence();
-  const envelopes = [];
-  let previousEnvelopeDigest = null;
-
-  for (const record of evidence) {
-    const canonicalization = detectCanonicalization(record.snapshot, record.contentHash);
-    const snapshotDigest = canonicalization
-      ? sha256(serializeCanonical(canonicalization, record.snapshot))
-      : null;
-
-    const envelope = {
-      receiptId: record.id,
-      entityId: record.entityId,
-      sourceUrl: record.sourceUrl,
-      retrievedAt: record.retrievedAt,
-      canonicalization,
-      snapshotDigest,
-      recordedHash: record.contentHash,
-      previousEnvelopeDigest,
-      signingIdentity: KEY_ID
-    };
-    envelope.envelopeDigest = sha256(stableStringify(envelopePayload(envelope)));
-    envelopes.push(envelope);
-    previousEnvelopeDigest = envelope.envelopeDigest;
+/**
+ * The pinned key must still be the active identity in the key history, and no
+ * revoked entry may share its public key. Rotation and revocation are recorded
+ * in data/proof-key-history.json — see docs/KEY-ROTATION.md.
+ */
+function assertSigningIdentityIsActive() {
+  const history = JSON.parse(readFileSync(KEY_HISTORY_PATH, "utf8"));
+  const entry = history.keys.find((key) => key.keyId === KEY_ID);
+  if (!entry) throw new Error(`Signing identity ${KEY_ID} is not in data/proof-key-history.json`);
+  if (entry.status !== "active") throw new Error(`Signing identity ${KEY_ID} is ${entry.status}, not active`);
+  if (entry.publicKey !== TRUSTED_KEY) {
+    throw new Error(`Signing identity ${KEY_ID} public key does not match the pinned checkpoint`);
   }
-
-  return envelopes;
+  if (history.keys.some((key) => key.status === "revoked" && key.publicKey === TRUSTED_KEY)) {
+    throw new Error("The pinned signing key is marked revoked in data/proof-key-history.json");
+  }
 }
 
 function publicKeyToBase64(publicKey) {
   return Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url").toString("base64");
 }
 
-function publicKeyFromBase64(publicKeyBase64) {
-  return createPublicKey({
-    key: {
-      kty: "OKP",
-      crv: "Ed25519",
-      x: Buffer.from(publicKeyBase64, "base64").toString("base64url")
-    },
-    format: "jwk"
-  });
-}
-
 function writeEnvelopes(envelopes, publicKeyBase64) {
   const payload = {
     schemaVersion: SCHEMA_VERSION,
     algorithm: "ed25519",
-    envelopeCanonicalization: "js-sorted-compact-v1",
+    envelopeCanonicalization: ENVELOPE_CANONICALIZATION,
     signingIdentity: { keyId: KEY_ID, publicKey: publicKeyBase64 },
     count: envelopes.length,
     rootDigest: envelopes.at(-1)?.envelopeDigest ?? null,
@@ -118,7 +92,7 @@ function writeEnvelopes(envelopes, publicKeyBase64) {
 }
 
 if (flag("--report")) {
-  const envelopes = buildEnvelopes();
+  const envelopes = buildEnvelopes(KEY_ID);
   const byVersion = {};
   for (const envelope of envelopes) {
     const key = envelope.canonicalization ?? "unresolved";
@@ -129,6 +103,7 @@ if (flag("--report")) {
   console.log(`unresolved: ${envelopes.filter((envelope) => envelope.snapshotDigest === null).length}`);
   console.log(`root digest: ${envelopes.at(-1)?.envelopeDigest}`);
 } else if (flag("--generate")) {
+  assertSigningIdentityIsActive();
   const keyPath = valueOf("--key");
   let privateKey;
   let publicKey;
@@ -150,7 +125,7 @@ if (flag("--report")) {
   }
 
   if (publicKeyToBase64(publicKey) !== TRUSTED_KEY) throw new Error("Signing key is not authorized for this historical identity");
-  const envelopes = buildEnvelopes().map((envelope) => ({
+  const envelopes = buildEnvelopes(KEY_ID).map((envelope) => ({
     ...envelope,
     signature: sign(null, Buffer.from(envelope.envelopeDigest), privateKey).toString("base64")
   }));
@@ -159,32 +134,10 @@ if (flag("--report")) {
   console.log(`Signed ${payload.count} envelopes with ${KEY_ID}.`);
   console.log(`root digest: ${payload.rootDigest}`);
 } else if (flag("--verify")) {
+  assertSigningIdentityIsActive();
   const payload = JSON.parse(readFileSync(ENVELOPES_PATH, "utf8"));
-  const errors = [];
-  if (payload.schemaVersion !== SCHEMA_VERSION || payload.algorithm !== "ed25519" || payload.envelopeCanonicalization !== "js-sorted-compact-v1" || payload.signingIdentity?.keyId !== KEY_ID || payload.signingIdentity?.publicKey !== TRUSTED_KEY || payload.count !== TRUSTED_COUNT || payload.envelopes?.length !== TRUSTED_COUNT || payload.rootDigest !== TRUSTED_ROOT) throw new Error("Historical checkpoint mismatch");
-  const expected = buildEnvelopes();
-  if (expected.length !== TRUSTED_COUNT) throw new Error("Source receipt count mismatch");
-  const publicKey = publicKeyFromBase64(TRUSTED_KEY);
-  let previous = null;
-
-  for (const [index, envelope] of payload.envelopes.entries()) {
-    if (stableStringify(envelopePayload(envelope)) !== stableStringify(envelopePayload(expected[index]))) errors.push(`${envelope.receiptId}: source receipt mismatch`);
-    const expectedDigest = sha256(stableStringify(envelopePayload(envelope)));
-    if (expectedDigest !== envelope.envelopeDigest) {
-      errors.push(`${envelope.receiptId}: envelope digest mismatch`);
-    }
-    if (envelope.previousEnvelopeDigest !== previous) {
-      errors.push(`${envelope.receiptId}: chain broken`);
-    }
-    const ok = verify(null, Buffer.from(envelope.envelopeDigest), publicKey, Buffer.from(envelope.signature, "base64"));
-    if (!ok) errors.push(`${envelope.receiptId}: signature invalid`);
-    if (envelope.snapshotDigest !== envelope.recordedHash) {
-      errors.push(`${envelope.receiptId}: snapshot digest does not match the recorded hash`);
-    }
-    previous = envelope.envelopeDigest;
-  }
-
-  if (payload.rootDigest !== previous) errors.push("rootDigest does not match the last envelope");
+  const expected = buildEnvelopes(KEY_ID);
+  const errors = verifyEnvelopeSet({ payload, expected, trusted: TRUSTED });
 
   if (errors.length) {
     for (const error of errors) console.error(`FAIL ${error}`);

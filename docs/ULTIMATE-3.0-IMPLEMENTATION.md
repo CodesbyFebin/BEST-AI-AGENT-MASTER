@@ -82,14 +82,25 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC2 hardening
+
+- **Checkpoint pinned** (`7971552`): the verifier no longer trusts the public key, count or root from the manifest it is checking. `TRUSTED_KEY`, `TRUSTED_ROOT`, `TRUSTED_COUNT` live in `scripts/evidence-envelopes.mjs`; a manifest that does not match is rejected outright.
+- **Source receipts recomputed**: `--verify` rebuilds the expected envelopes from `lib/evidence.ts` and compares field by field, so an edited snapshot cannot pass on a stale stored digest.
+- **Tampering tests**: `tests/envelope-tampering.test.mjs` — 11 cases (source URL, snapshot digest, signature, truncation, key swap, root change, attacker re-sign, independent digest recomputation). Verification logic is shared through `scripts/lib/envelope-check.mjs` so the CLI and the tests run the same checks.
+- **Key lifecycle**: `data/proof-key-history.json` (active / retired / revoked), enforced by `--verify`; procedure in `docs/KEY-ROTATION.md`. One active key, `bestaiagent-proof-2026-12-r2`.
+- **Private key writes** use `mode: 0o600` and `flag: "wx"` — no overwrite, not group/world readable.
+- **Dependency audit**: `npm audit` found 11 dev-only advisories (1 critical, 2 high, 8 moderate; 0 production); `npm audit fix` brought it to 0 and touched `package-lock.json` only.
+
 ## Still open from the release gates
 
 | Gate | State |
 | --- | --- |
 | Resolve verified security findings | Review register added and wired, still empty (no manual review done). Evidence hash finding resolved: 69/69 reproduce. |
 | Deployment-specific security headers | **Not done.** GitHub Pages cannot send custom headers and `next.config.ts` `headers()` returns `[]` under static export. See `infra/cloudflare/security-headers.md` and `scripts/verify-live-headers.mjs`; the rule has to be applied on the Cloudflare account. |
-| Dependency reconciliation | Done as analysis — `docs/DEPENDENCY-RECONCILIATION-2026-12-25.md`. No dependency changed; #70/#69 would downgrade. |
-| Browser checks | Not done in this environment. |
+| External trust anchor | **Not done.** The checkpoint is pinned inside the repository; an attacker who can rewrite the script can move the pin. Needs a signed tag or an externally published digest. |
+| Dependency reconciliation | Reconciliation done as analysis — `docs/DEPENDENCY-RECONCILIATION-2026-12-25.md`. `npm audit fix` applied (lockfile only); #70/#69 would downgrade. |
+| Browser checks | **Not done.** Chromium headless-shell crashes with SIGTRAP in this environment (exit 133); Firefox/WebKit are not installed. |
+| Offline PWA verification | **Not done** — same blocker as browser checks. |
 | Live TLS / redirects / GSC | Not done — the live host was unreachable from the build environment. |
 | Reproducible benchmarks | No result published; protocol + validator only. |
 | Real secure Agent Studio execution | Not done — a static export has no request-time server; Studio validates and emits a run plan. |
