@@ -23,8 +23,9 @@
  *   Anything else is refused before the executor starts.
  */
 
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -65,6 +66,12 @@ function die(message) {
   process.exit(1);
 }
 
+if (!Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30000) die("timeout must be an integer between 100 and 30000 ms");
+if (!Number.isInteger(memoryLimitMb) || memoryLimitMb < 32 || memoryLimitMb > 256) die("memory must be an integer between 32 and 256 MB");
+for (const [path, limit] of [[workflowPath, 256000], [catalogPath, 16000000]]) {
+  const info = statSync(path);
+  if (!info.isFile() || info.size > limit) die("input must be a bounded regular file");
+}
 let workflow;
 try {
   workflow = JSON.parse(readFileSync(workflowPath, "utf8"));
@@ -96,13 +103,13 @@ const permissions = { catalogRead: true, network: false, fsWrite: ["receipt"] };
 
 const jobDir = mkdtempSync(join(tmpdir(), "studio-run-"));
 const jobPath = join(jobDir, "job.json");
-writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath }));
+writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: realpathSync(catalogPath) }));
 
 const startedAt = new Date().toISOString();
 const run = spawnSync(
   process.execPath,
-  [`--max-old-space-size=${memoryLimitMb}`, EXECUTOR.pathname, jobPath],
-  { encoding: "utf8", timeout: timeoutMs, killSignal: "SIGKILL", env: { PATH: process.env.PATH } }
+  [`--max-old-space-size=${memoryLimitMb}`, "--experimental-permission", `--allow-fs-read=${fileURLToPath(EXECUTOR)}`, `--allow-fs-read=${jobPath}`, `--allow-fs-read=${realpathSync(catalogPath)}`, fileURLToPath(EXECUTOR), jobPath],
+  { encoding: "utf8", maxBuffer: 512000, timeout: timeoutMs, killSignal: "SIGKILL", env: { PATH: process.env.PATH } }
 );
 const finishedAt = new Date().toISOString();
 rmSync(jobDir, { recursive: true, force: true });
@@ -150,6 +157,7 @@ let signingIdentity = null;
 let signature = null;
 
 if (keyPath) {
+  if (process.platform !== "win32" && (statSync(keyPath).mode & 0o077)) die("private key must not be accessible to group or others");
   const privateKey = createPrivateKey(readFileSync(keyPath, "utf8"));
   const publicKey = createPublicKey(privateKey);
   const publicKeyBase64 = Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url").toString("base64");
@@ -163,7 +171,7 @@ if (keyPath) {
 }
 
 const receipt = { ...body, receiptDigest, signingIdentity, signature };
-writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
+writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600, flag: "wx" });
 
 console.log(`studio-run: ${executed.results.length} step(s) resolved, output ${executed.outputDigest}`);
 console.log(`receipt: ${receiptPath} (${signingIdentity ? `signed by ${signingIdentity}` : "unsigned"})`);
