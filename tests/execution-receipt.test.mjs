@@ -162,7 +162,7 @@ test("studio-run refuses a workflow that asks for network permission", () => {
   try {
     const result = spawnSync(
       process.execPath,
-      [new URL("../scripts/studio-run.mjs", import.meta.url).pathname, "--workflow", path, "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname, "--receipt", join(dir, "r.json")],
+      [new URL("../scripts/studio-run.mjs", import.meta.url).pathname, "--workflow", path, "--allow-no-isolation", "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname, "--receipt", join(dir, "r.json")],
       { encoding: "utf8", cwd: new URL("..", import.meta.url).pathname }
     );
     assert.notEqual(result.status, 0);
@@ -181,7 +181,7 @@ test("studio-run refuses a step that is not in the public catalog", () => {
   try {
     const result = spawnSync(
       process.execPath,
-      [new URL("../scripts/studio-run.mjs", import.meta.url).pathname, "--workflow", path, "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname, "--receipt", join(dir, "r.json")],
+      [new URL("../scripts/studio-run.mjs", import.meta.url).pathname, "--workflow", path, "--allow-no-isolation", "--catalog", new URL("./fixtures/studio-catalog.json", import.meta.url).pathname, "--receipt", join(dir, "r.json")],
       { encoding: "utf8", cwd: new URL("..", import.meta.url).pathname }
     );
     assert.notEqual(result.status, 0);

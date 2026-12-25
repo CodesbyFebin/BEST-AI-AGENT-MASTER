@@ -3,6 +3,8 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 jobs:
   browser:
     # Playwright 1.58.2 does not support ubuntu26.04-x64 (ubuntu-latest as of
@@ -10,7 +12,7 @@ jobs:
     # chromium on ubuntu26.04-x64". Pin the runner to the newest image it
     # does support. Bump playwright and this pin together.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
@@ -72,13 +74,14 @@ jobs:
                 await new Promise((r) => setTimeout(r, 250));
               }
 
-              const context = await browser.newContext();
-              const page = await context.newPage();
+              let context = await browser.newContext({ serviceWorkers: "block" });
+              let page = await context.newPage();
               // Every Playwright action gets a bound. WebKit hung for ~9 minutes on a
               // reload against a dead origin instead of timing out.
               page.setDefaultTimeout(20000);
               context.setDefaultTimeout(20000);
 
+              if (!process.env.PWA_ONLY) {
               for (const route of ROUTES) {
                 const response = await page.goto(BASE + route);
                 assert.equal(response.status(), 200, route);
@@ -92,103 +95,88 @@ jobs:
               await page.waitForSelector('.atlasResult', { timeout: 15000 });
               assert.ok((await page.locator('.atlasResult').count()) > 0, 'discovery returned no results');
 
-              // ---- module interaction: proof verifier ----
+              // Confirm the actual hash, not just that a result appeared.
               await page.goto(BASE + '/proof/');
-              await page.click('button:has-text("Recompute SHA-256 in this browser")');
-              await page.waitForFunction(
-                () => /Reproduces|Does not reproduce/.test(document.body.innerText),
-                null,
-                { timeout: 20000 }
-              );
-              console.log(process.env.BROWSER + ': module interactions passed (discovery search, proof verifier)');
+              await page.getByRole('button', { name: 'Recompute SHA-256 in this browser' }).click();
+              await page.getByRole('status').filter({ hasText: /^Reproduces under/ }).waitFor();
 
-              // ---- functional checks: the remaining 12 modules ----
               await page.goto(BASE + '/atlas/');
-              assert.ok((await page.locator('svg.atlasExplorer circle').count()) > 10, 'atlas nodes');
-              await page.locator('svg.atlasExplorer circle').first().click();
-              assert.ok(await page.locator('.atlasDetail h3').isVisible(), 'atlas detail panel');
+              const circles = page.locator('svg.atlasExplorer circle');
+              assert.ok(await circles.count() > 0);
+              await page.getByRole('searchbox', { name: 'Find a node' }).fill('not-a-real-node-rc9');
+              await page.waitForFunction(() => document.querySelectorAll('svg.atlasExplorer circle').length === 0);
+              await page.getByRole('searchbox', { name: 'Find a node' }).fill('');
+              await circles.first().waitFor();
 
-              await page.goto(BASE + '/trust-center/');
-              assert.ok((await page.locator('table tr').count()) > 5, 'trust-center tables');
-              assert.ok((await page.locator('body').innerText()).includes('unreviewed'), 'trust-center review register');
-
-              await page.goto(BASE + '/benchmark-lab/');
-              assert.ok((await page.locator('table tr').count()) >= 15, 'benchmark-lab measurement table');
+              const follow = async (route, name) => {
+                await page.goto(BASE + route);
+                const link = page.getByRole('link', { name, exact: true }).first();
+                const href = await link.getAttribute('href');
+                assert.ok(href);
+                await link.click();
+                await page.waitForURL(new URL(href, BASE).href.replace(/\/?$/, '/'));
+                assert.ok(await page.locator('h1').first().isVisible());
+              };
+              await follow('/trust-center/', 'Proof Registry');
+              await follow('/benchmark-lab/', 'Research Hub');
+              await follow('/market/', 'Research Hub');
+              await follow('/mcp-intelligence/', 'Trust Center');
+              await follow('/research-hub/', 'research index');
+              await follow('/india-ai/', 'India evidence hub');
+              await follow('/offline/', 'Open discovery');
 
               await page.goto(BASE + '/compare-pro/');
-              await page.selectOption('select', { index: 1 });
-              assert.ok((await page.locator('table tr').count()) > 1, 'compare-pro matrix');
-
-              await page.goto(BASE + '/mcp-intelligence/');
-              assert.ok((await page.locator('table tr').count()) > 10, 'mcp-intelligence table');
+              const before = await page.locator('.atlasSection tbody tr').count();
+              assert.ok(before > 0);
+              await page.getByRole('checkbox', { name: 'Hide fields with no recorded value' }).check();
+              assert.ok(await page.locator('.atlasSection tbody tr').count() <= before);
 
               await page.goto(BASE + '/studio/');
-              await page.click('button:has-text("Add step")');
-              await page.waitForSelector('ol li', { timeout: 15000 });
-              assert.ok((await page.locator('ol li').count()) > 0, 'studio step list');
-
-              await page.goto(BASE + '/market/');
-              assert.ok((await page.locator('table tr').count()) > 10, 'market tables');
-
-              await page.goto(BASE + '/developers/');
-              assert.ok((await page.locator('body').innerText()).includes('curl -s'), 'developers quick start');
-
-              await page.goto(BASE + '/research-hub/');
-              assert.ok((await page.locator('.card').count()) >= 2, 'research-hub cards');
+              await page.getByLabel('Workflow name').fill('RC9 interaction workflow');
+              await page.getByRole('button', { name: 'Add step' }).click();
+              await page.getByRole('button', { name: 'Generate run plan' }).click();
+              await page.getByRole('heading', { name: /^Run plan/ }).waitFor();
+              await page.getByRole('button', { name: 'Show export JSON' }).click();
+              const exported = JSON.parse(await page.getByLabel('Import / export JSON').inputValue());
+              assert.ok(exported.steps.length > 0);
+              await page.getByRole('button', { name: 'Import JSON' }).click();
+              await page.getByText('Workflow imported.', { exact: true }).waitFor();
 
               await page.goto(BASE + '/prompt-studio/');
-              await page.click('button:has-text("Use example")');
-              assert.ok((await page.locator('#prompt-task').inputValue()).length > 10, 'prompt-studio example');
-              await page.click('button:has-text("Build prompt")');
-              assert.ok((await page.locator('textarea[aria-label="Prepared prompt"]').inputValue()).length > 10, 'prompt built');
+              await page.getByLabel('Your task').fill('RC9 functional test prompt');
+              await page.getByRole('button', { name: 'Build prompt' }).click();
+              assert.match(await page.getByLabel('Prepared prompt').inputValue(), /RC9 functional test prompt/);
+              await page.getByRole('button', { name: 'Save prompt' }).click();
+              await page.reload();
+              await page.locator('.workspaceHistory details').first().waitFor();
+              await page.locator('.workspaceHistory summary').first().click();
+              await page.getByRole('button', { name: 'Delete saved prompt' }).first().click();
+              await page.getByText('No saved prompts on this browser.').waitFor();
 
-              await page.goto(BASE + '/india-ai/');
-              assert.ok((await page.locator('.card').count()) >= 5, 'india-ai cards');
-
-              await page.goto(BASE + '/offline/');
-              assert.match(await page.locator('h1').first().innerText(), /offline/i, 'offline page');
-
-              console.log(process.env.BROWSER + ': remaining 12 module checks passed');
-
-              // Do not await navigator.serviceWorker.ready: in WebKit it stayed
-              // pending for 7 minutes in one run (killed by the step timeout).
-              // Register and poll for a controller, with one retry.
-              // WebKit leaves the registration stuck in "installing" sometimes
-              // (run 51853211367: {active:false, installing:true} after 30s) —
-              // the retry unregisters and registers fresh.
-              await page.evaluate(() => {
-                window.__rc3SwError = null;
-                navigator.serviceWorker.register('/sw.js').catch((e) => { window.__rc3SwError = String(e); });
-              });
-
-              const waitForController = async (timeout) => {
-                try {
-                  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout });
-                  return true;
-                } catch {
-                  return false;
-                }
-              };
-
-              if (!(await waitForController(30000))) {
-                const state = await page.evaluate(async () => ({
-                  error: window.__rc3SwError,
-                  registrations: (await navigator.serviceWorker.getRegistrations()).map((r) => ({
-                    scope: r.scope, active: !!r.active, installing: !!r.installing, waiting: !!r.waiting
-                  }))
-                }));
-                // Fail fast: an in-script unregister+re-register hung in WebKit
-                // (run 51853768760 hit the 420s step timeout). The shell retries
-                // the whole session with a fresh browser instead.
-                throw new Error('no controller after 30s: ' + JSON.stringify(state));
+              await page.goto(BASE + '/developers/');
+              const endpoint = page.getByRole('link', { name: '/api/v1/index.json', exact: true });
+              const api = await page.request.get(new URL(await endpoint.getAttribute('href'), BASE).href);
+              assert.equal(api.status(), 200);
+              assert.ok(Array.isArray((await api.json()).endpoints));
+              console.log(process.env.BROWSER + ': 14 module checks passed (interactive controls, navigation and API)');
               }
+              await context.close();
+
+              // Fresh origin context; never navigate away during initial install.
+              // The app registers the worker itself. Avoid racing it with a
+              // second explicit register call, especially on WebKit.
+              context = await browser.newContext();
+              page = await context.newPage();
+              page.setDefaultTimeout(20000);
+              await page.goto(BASE + '/discovery/', { waitUntil: 'domcontentloaded' });
+              await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60000 });
 
               await page.goto(BASE + '/discovery/');
               await page.waitForFunction(async () => !!(await caches.match(location.href)));
 
               // ---- PWA cache upgrade: v1 -> v2 ----
               fs.writeFileSync(SW_PATH, SW_V1.replace('bestaiagent-v1', 'bestaiagent-v2'));
-              await page.goto(BASE + '/discovery/');
+              await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => { if (r) void r.update(); }));
               await page.waitForFunction(async () => (await caches.keys()).includes('bestaiagent-v2'), null, { timeout: 30000 });
               await page.waitForFunction(async () => !(await caches.keys()).includes('bestaiagent-v1'), null, { timeout: 30000 });
               console.log(process.env.BROWSER + ': cache upgrade v1 -> v2 replaced the old cache');
@@ -215,12 +203,10 @@ jobs:
             }
           })().catch((e) => { console.error(e); process.exit(1); });
           JS
-          # WebKit intermittently leaves the service-worker registration stuck in
-          # "installing" (runs 51851358879, 51853211367, 51853768760). A fresh
-          # browser session usually succeeds, so retry the whole session once.
-          for attempt in 1 2 3; do
-            if timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"; then exit 0; fi
-            echo "browser session attempt $attempt failed"
-            sleep 3
-          done
-          exit 1
+          timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
+          if [ "$BROWSER" = webkit ]; then
+            for attempt in $(seq 2 10); do
+              PWA_ONLY=1 timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
+              echo "WebKit first-attempt consecutive pass $attempt/10"
+            done
+          fi

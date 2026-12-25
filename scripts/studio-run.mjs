@@ -23,12 +23,14 @@
  *   Anything else is refused before the executor starts.
  */
 
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
+import { createHash, sign } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { runIsolated } from "./lib/studio-isolation.mjs";
+import { loadSigningKey, publicKeyValue } from "./lib/studio-keys.mjs";
 
 const ROOT = new URL("..", import.meta.url);
 const KEY_HISTORY = new URL("data/proof-key-history.json", ROOT);
@@ -48,6 +50,8 @@ if (!workflowPath) {
 
 const receiptPath = valueOf("--receipt", "studio-receipt.json");
 const keyPath = valueOf("--key");
+const production = args.includes("--production") || process.env.NODE_ENV === "production";
+const catalogCommit = process.env.STUDIO_CATALOG_COMMIT;
 const expectedCatalogDigest = valueOf("--catalog-digest");
 const catalogPath = valueOf("--catalog", "out/catalog.json");
 const timeoutMs = Number(valueOf("--timeout", "10000"));
@@ -77,6 +81,7 @@ const catalogBytes = readFileSync(catalogPath);
 const catalogDigest = sha256(catalogBytes);
 if (expectedCatalogDigest !== null && expectedCatalogDigest !== catalogDigest) die("catalog digest mismatch");
 if (keyPath && !expectedCatalogDigest) die("signed execution requires an independently trusted --catalog-digest");
+if (production && (!keyPath || !/^[a-f0-9]{40}$/.test(catalogCommit ?? ""))) die("production requires signing key and trusted STUDIO_CATALOG_COMMIT");
 let workflow;
 try {
   workflow = JSON.parse(readFileSync(workflowPath, "utf8"));
@@ -104,6 +109,19 @@ if (!Array.isArray(fsWrite) || fsWrite.some((entry) => entry !== "receipt")) {
 }
 const permissions = { catalogRead: true, network: false, fsWrite: ["receipt"] };
 
+// Validate signing identity before any executor starts.
+let privateKey = null;
+let signingIdentity = null;
+if (keyPath) {
+  privateKey = loadSigningKey(keyPath, process.env.STUDIO_KEY_PASSPHRASE, production);
+  const publicKeyBase64 = publicKeyValue(privateKey);
+  const history = JSON.parse(readFileSync(KEY_HISTORY, "utf8"));
+  const active = history.keys.filter(key => key.purpose === "execution-receipt" && key.status === "active");
+  const entry = active.length === 1 && active[0].publicKey === publicKeyBase64 ? active[0] : null;
+  if (!entry) die("signing key is not an active execution-receipt identity in data/proof-key-history.json");
+  signingIdentity = entry.keyId;
+}
+
 /* ---------- run the executor under limits ---------- */
 
 const jobDir = mkdtempSync(join(tmpdir(), "studio-run-"));
@@ -112,46 +130,51 @@ const snapshotPath = join(jobDir, "catalog.json");
 writeFileSync(snapshotPath, catalogBytes, { mode: 0o600, flag: "wx" });
 writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: snapshotPath }));
 
-// OS-level network isolation: run the executor in a new network namespace with
-// only a down loopback interface. Fail-closed: when user namespaces are not
-// available the run is refused unless --allow-no-isolation is passed explicitly.
-function detectIsolation() {
-  if (process.platform !== "linux") return "none";
-  const probe = spawnSync("unshare", ["--net", "--map-root-user", "true"], { stdio: "ignore" });
-  return probe.status === 0 ? "netns" : "none";
-}
-const isolation = detectIsolation();
-if (isolation === "none" && !args.includes("--allow-no-isolation")) {
-  die("OS-level network isolation is unavailable (unshare --net failed); refusing to run without it. Pass --allow-no-isolation to override, and the receipt will record isolation: none.");
-}
-
-const nodeArgs = [
-  `--max-old-space-size=${memoryLimitMb}`,
-  "--experimental-permission",
-  `--allow-fs-read=${fileURLToPath(EXECUTOR)}`,
-  `--allow-fs-read=${jobPath}`,
-  `--allow-fs-read=${snapshotPath}`,
-  fileURLToPath(EXECUTOR),
-  jobPath
-];
-
-// Hard CPU-seconds rlimit (RLIMIT_CPU) around the same chain, when prlimit exists.
-const cpuSeconds = Math.max(1, Math.ceil(timeoutMs / 1000));
-const hasPrlimit = spawnSync("prlimit", ["--cpu=100", "--", "true"], { stdio: "ignore" }).status === 0;
-
-let chain = [process.execPath, ...nodeArgs];
-if (isolation === "netns") chain = ["unshare", "--net", "--map-root-user", ...chain];
-if (hasPrlimit) chain = ["prlimit", `--cpu=${cpuSeconds}`, "--", ...chain];
-const [command, ...commandArgs] = chain;
-
 const startedAt = new Date().toISOString();
-const run = spawnSync(
-  command,
-  commandArgs,
-  { encoding: "utf8", maxBuffer: 512000, timeout: timeoutMs, killSignal: "SIGKILL", env: { PATH: process.env.PATH } }
-);
+let run;
+let isolation = "none";
+let productionLimits;
+try {
+  if (production) {
+    const attestation = spawnSync("/usr/bin/gh", ["attestation", "verify", snapshotPath,
+      "--repo", "CodesbyFebin/BEST-AI-AGENT-MASTER",
+      "--signer-workflow", "CodesbyFebin/BEST-AI-AGENT-MASTER/.github/workflows/ci.yml",
+      "--source-digest", catalogCommit, "--deny-self-hosted-runners"],
+      { encoding: "utf8", timeout: 60000, maxBuffer: 512000 });
+    if (attestation.status !== 0) throw new Error("catalog attestation verification failed: " + (attestation.stderr || attestation.error || ""));
+    // Private parent directory remains 0700; only these immutable inputs are
+    // mounted into the unprivileged container.
+    writeFileSync(jobPath, JSON.stringify({ workflow, catalogPath: "/catalog.json" }), { mode: 0o644 });
+    chmodSync(jobPath, 0o644);
+    chmodSync(snapshotPath, 0o644);
+    const result = runIsolated({ image: process.env.STUDIO_IMAGE_ID, executor: fileURLToPath(EXECUTOR), job: jobPath, catalog: snapshotPath, timeoutMs, memoryLimitMb });
+    run = result.run;
+    productionLimits = result.limits;
+    isolation = productionLimits.isolation;
+  } else {
+    const probe = process.platform === "linux" && spawnSync("unshare", ["--net", "--map-root-user", "true"], { stdio: "ignore" }).status === 0;
+    isolation = probe ? "netns" : "none";
+    if (!probe && !args.includes("--allow-no-isolation")) throw new Error("OS-level network isolation is unavailable; refusing development run without explicit --allow-no-isolation");
+    const nodeArgs = [
+      `--max-old-space-size=${memoryLimitMb}`, "--permission",
+      `--allow-fs-read=${fileURLToPath(EXECUTOR)}`, `--allow-fs-read=${jobPath}`, `--allow-fs-read=${snapshotPath}`,
+      fileURLToPath(EXECUTOR), jobPath
+    ];
+    let chain = probe ? ["unshare", "--net", "--map-root-user", process.execPath, ...nodeArgs] : [process.execPath, ...nodeArgs];
+    if (spawnSync("prlimit", ["--cpu=100", "--", "true"], { stdio: "ignore" }).status === 0) {
+      chain = ["prlimit", "--cpu=" + Math.max(1, Math.ceil(timeoutMs / 1000)), "--", ...chain];
+    }
+    run = spawnSync(chain[0], chain.slice(1),
+      { encoding: "utf8", maxBuffer: 512000, timeout: timeoutMs, killSignal: "SIGKILL", env: { PATH: process.env.PATH } });
+  }
+} catch (error) {
+  console.error("studio-run: " + error.message);
+  process.exitCode = 1;
+} finally {
+  rmSync(jobDir, { recursive: true, force: true });
+}
+if (!run) process.exit(1);
 const finishedAt = new Date().toISOString();
-rmSync(jobDir, { recursive: true, force: true });
 
 if (run.error) die(`executor failed to start: ${run.error.message}`);
 if (run.signal === "SIGKILL" || run.status === null) die(`executor exceeded the ${timeoutMs}ms timeout`);
@@ -184,7 +207,8 @@ const body = {
     memoryLimitMb,
     timeoutMs,
     maxSteps: 50,
-    isolation
+    isolation,
+    ...(production ? { ...productionLimits, catalogAttestationCommit: catalogCommit } : {})
   },
   permissions,
   startedAt,
@@ -194,20 +218,9 @@ const body = {
 };
 
 const receiptDigest = sha256(stableStringify(body));
-let signingIdentity = null;
 let signature = null;
 
 if (keyPath) {
-  if (process.platform !== "win32" && (statSync(keyPath).mode & 0o077)) die("private key must not be accessible to group or others");
-  const privateKey = createPrivateKey({ key: readFileSync(keyPath, "utf8"), passphrase: process.env.STUDIO_KEY_PASSPHRASE });
-  const publicKey = createPublicKey(privateKey);
-  const publicKeyBase64 = Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url").toString("base64");
-  const history = JSON.parse(readFileSync(KEY_HISTORY, "utf8"));
-  const entry = history.keys.find(
-    (key) => key.publicKey === publicKeyBase64 && key.purpose === "execution-receipt" && key.status === "active"
-  );
-  if (!entry) die("signing key is not an active execution-receipt identity in data/proof-key-history.json");
-  signingIdentity = entry.keyId;
   signature = sign(null, Buffer.from(receiptDigest), privateKey).toString("base64");
 }
 

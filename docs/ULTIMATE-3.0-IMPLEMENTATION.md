@@ -82,6 +82,10 @@ Signing identity `bestaiagent-proof-2026-12-r2` also signs the Proof Registry
 digest (`data/proof-signature.json`). The private key was generated, used to
 sign, and discarded; it is not in the repository or its history.
 
+## RC9 follow-up
+
+See [RC9 security gates](RC9-SECURITY-GATES.md) for the stricter Docker/cgroup production path, persistent key lifecycle, source-commit-pinned catalog attestation and retry-free browser qualification. The initial RC9 notes below describe the preceding implementation.
+
 ## RC9: fail-closed isolation, CPU rlimit, catalog attestation, live-header job, 12-module checks
 
 - **Fail-closed isolation** — `studio-run.mjs` now refuses to run when `unshare --net` is unavailable unless `--allow-no-isolation` is passed (and the receipt then records `isolation: none`). Tested: with `PATH=/nonexistent` the runner exits non-zero with "OS-level network isolation is unavailable".

@@ -8,6 +8,8 @@ permissions:
   # build provenance attestation (actions/attest-build-provenance)
   id-token: write
   attestations: write
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -59,35 +61,47 @@ jobs:
       - name: Static export build for the route audit
         run: GITHUB_PAGES_STATIC=1 npm run build
       - run: npm run audit:routes
-      - name: Attest build provenance for the generated catalog
+      - name: Attest generated public catalog
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: out/catalog.json
-      - name: Verify the catalog attestation
+      - name: Verify catalog source identity
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify out/catalog.json --repo CodesbyFebin/BEST-AI-AGENT-MASTER --signer-workflow CodesbyFebin/BEST-AI-AGENT-MASTER/.github/workflows/ci.yml --deny-self-hosted-runners
+        run: |
+          gh attestation verify out/catalog.json --repo CodesbyFebin/BEST-AI-AGENT-MASTER --signer-workflow CodesbyFebin/BEST-AI-AGENT-MASTER/.github/workflows/ci.yml --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+      - uses: actions/upload-artifact@v7
+        with:
+          name: authenticated-catalog
+          path: out/catalog.json
+          if-no-files-found: error
+      - name: Test actual container boundary
+        run: |
+          docker pull node:22-bookworm-slim
+          export STUDIO_IMAGE_ID="$(docker image inspect node:22-bookworm-slim --format '{{.Id}}')"
+          node scripts/test-studio-isolation.mjs
 
-  live-headers:
-    # Non-blocking evidence job: records what the live host actually sends.
-    # Expected to report missing headers until the Cloudflare edge rule in
-    # infra/cloudflare/security-headers.md is applied.
-    runs-on: ubuntu-latest
+  live-security:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Check live TLS and security headers
-        continue-on-error: true
-        run: node scripts/verify-live-headers.mjs https://bestaiagent.in | tee live-headers.json
+      - name: Verify direct TLS certificate
+        run: set -o pipefail; node scripts/verify-live-tls.mjs | tee live-tls.json
+      - name: Verify HTTPS response headers
+        if: always()
+        run: set -o pipefail; node scripts/verify-live-headers.mjs | tee live-headers.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: live-headers
-          path: live-headers.json
-          if-no-files-found: ignore
-
+          name: live-security
+          path: |
+            live-tls.json
+            live-headers.json
   lighthouse-optional:
     if: ${{ vars.ENABLE_LIGHTHOUSE == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest

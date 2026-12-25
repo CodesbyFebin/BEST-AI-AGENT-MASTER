@@ -17,7 +17,11 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll([OFFLINE_URL]))
+      .then(async (cache) => {
+        const response = await fetch(OFFLINE_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Offline page precache failed: " + response.status);
+        await cache.put(OFFLINE_URL, response);
+      })
       .then(() => self.skipWaiting())
   );
 });
