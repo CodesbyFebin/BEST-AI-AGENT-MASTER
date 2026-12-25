@@ -72,11 +72,13 @@ jobs:
                 assert.ok(await page.locator('h1').first().isVisible(), route);
               }
 
-              await page.evaluate(async () => {
-                await navigator.serviceWorker.register('/sw.js');
-                await navigator.serviceWorker.ready;
+              // Do not await navigator.serviceWorker.ready: in WebKit it stayed
+              // pending for 7 minutes in one run (killed by the step timeout). Register
+              // and poll for a controller with an explicit bound instead.
+              await page.evaluate(() => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
               });
-              await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+              await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 90000 });
 
               await page.goto(BASE + '/discovery/');
               await page.waitForFunction(async () => !!(await caches.match(location.href)));
