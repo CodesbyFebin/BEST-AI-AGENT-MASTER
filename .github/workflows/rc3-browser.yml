@@ -56,6 +56,7 @@ jobs:
           const SW_V1 = fs.readFileSync(SW_PATH, 'utf8').replace(/bestaiagent-v2/g, 'bestaiagent-v1');
           fs.writeFileSync(SW_PATH, SW_V1);
 
+          const diagnostics = [];
           (async () => {
             // The origin server is a child process so the test can stop it to go
             // offline. context.setOffline() is not used: it did not block
@@ -78,6 +79,12 @@ jobs:
 
               let context = await browser.newContext({ serviceWorkers: "block" });
               let page = await context.newPage();
+              page.on("console", (msg) => {
+                if (msg.type() === "error" || /Content Security Policy/i.test(msg.text())) {
+                  diagnostics.push("console: " + msg.text().slice(0, 300));
+                }
+              });
+              page.on("pageerror", (err) => diagnostics.push("pageerror: " + String(err).slice(0, 300)));
               // Every Playwright action gets a bound. WebKit hung for ~9 minutes on a
               // reload against a dead origin instead of timing out.
               page.setDefaultTimeout(20000);
@@ -209,7 +216,7 @@ jobs:
               fs.writeFileSync(SW_PATH, SW_V1);
               await browser.close();
             }
-          })().catch((e) => { console.error(e); process.exit(1); });
+          })().catch((e) => { console.error(e); console.error("diagnostics: " + JSON.stringify(diagnostics.slice(-12))); process.exit(1); });
           JS
           timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
           if [ "$BROWSER" = webkit ]; then
