@@ -86,6 +86,18 @@ sign, and discarded; it is not in the repository or its history.
 
 See [RC9 security gates](RC9-SECURITY-GATES.md) for the stricter Docker/cgroup production path, persistent key lifecycle, source-commit-pinned catalog attestation and retry-free browser qualification. The initial RC9 notes below describe the preceding implementation.
 
+## RC10: restrictive CSP, XSS and robustness tests, reproducible packaging, accessibility audit
+
+See `docs/RC10-QUALIFICATION-REPORT.md` for the full evidence table.
+
+- **CSP** — `scripts/apply-csp.mjs` writes a meta Content-Security-Policy into every exported page: `script-src 'self'` plus sha256 hashes of that page's inline scripts, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. No `upgrade-insecure-requests` in the meta policy — it breaks WebKit on localhost (run 51880043984).
+- **XSS tests** — `tests/xss-regression.test.mjs`.
+- **Robustness** — `tests/robustness.test.mjs`: step cap, oversized input, flag bounds, no receipt on failure, 4 concurrent runs, backup round-trip.
+- **Backup** — `scripts/backup-evidence.mjs --create/--verify`.
+- **Reproducible packaging** — `scripts/package-release.mjs` (sorted tar, epoch mtime, `gzip -n`) + `SHA256SUMS`; CI diffs two runs and attests the tarball.
+- **Accessibility** — `scripts/audit-accessibility.mjs` static checks, 2,122 pages, 0 findings (not a full WCAG 2.2 AA qualification).
+- **Not delivered** — real isolated AI inference; full WCAG 2.2 AA (axe); Lighthouse run; operator signing-key activation.
+
 ## RC9: fail-closed isolation, CPU rlimit, catalog attestation, live-header job, 12-module checks
 
 - **Fail-closed isolation** — `studio-run.mjs` now refuses to run when `unshare --net` is unavailable unless `--allow-no-isolation` is passed (and the receipt then records `isolation: none`). Tested: with `PATH=/nonexistent` the runner exits non-zero with "OS-level network isolation is unavailable".
