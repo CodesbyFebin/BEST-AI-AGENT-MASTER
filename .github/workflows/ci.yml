@@ -60,7 +60,10 @@ jobs:
       - run: python3 scripts/validate-jsonld.py
       - name: Static export build for the route audit
         run: GITHUB_PAGES_STATIC=1 npm run build
+      - name: Apply Content-Security-Policy to the exported pages
+        run: node scripts/apply-csp.mjs out
       - run: npm run audit:routes
+      - run: node scripts/audit-accessibility.mjs out --strict
       - name: Attest generated public catalog
         uses: actions/attest-build-provenance@v4
         with:
@@ -74,6 +77,23 @@ jobs:
         with:
           name: authenticated-catalog
           path: out/catalog.json
+          if-no-files-found: error
+      - name: Package the exported site reproducibly
+        run: node scripts/package-release.mjs out release
+      - name: Check the package digest is reproducible
+        run: |
+          node scripts/package-release.mjs out release-check
+          diff release/SHA256SUMS release-check/SHA256SUMS
+      - name: Attest build provenance for the release package
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            release/*.tar.gz
+            release/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-package
+          path: release/
           if-no-files-found: error
       - name: Test actual container boundary
         run: |

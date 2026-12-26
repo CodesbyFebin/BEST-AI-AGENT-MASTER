@@ -26,6 +26,8 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES_STATIC: "1"
+      - name: Apply Content-Security-Policy to the exported pages
+        run: node scripts/apply-csp.mjs out
       - name: Install pinned browser test runner outside project
         run: |
           npm install --prefix "$RUNNER_TEMP/rc3" --no-save --package-lock=false playwright@1.58.2

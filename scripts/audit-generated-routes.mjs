@@ -17,6 +17,8 @@ for (const path of walk(root)) {
   const canonical = tags.find(t => t.rel === "canonical")?.href;
   const noindex = /(?:^|[,\s])noindex(?:$|[,\s])/i.test(meta("robots") ?? "");
   const issues = [];
+  if (!/<meta http-equiv="Content-Security-Policy"/.test(html)) issues.push("missing-csp");
+  if (/script-src[^;]*'unsafe-inline'/.test(html)) issues.push("csp-unsafe-inline-script");
   if (!/<title>[^<]+<\/title>/i.test(html)) issues.push("missing-title");
   if (!noindex && !meta("description")) issues.push("missing-description");
   if (!noindex && !canonical) issues.push("missing-canonical");

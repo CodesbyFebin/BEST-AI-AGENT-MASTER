@@ -155,8 +155,10 @@ try {
     const probe = process.platform === "linux" && spawnSync("unshare", ["--net", "--map-root-user", "true"], { stdio: "ignore" }).status === 0;
     isolation = probe ? "netns" : "none";
     if (!probe && !args.includes("--allow-no-isolation")) throw new Error("OS-level network isolation is unavailable; refusing development run without explicit --allow-no-isolation");
+    // Node 22 exposes --permission; Node 20 only --experimental-permission.
+    const permissionFlag = process.allowedNodeEnvironmentFlags.has("--permission") ? "--permission" : "--experimental-permission";
     const nodeArgs = [
-      `--max-old-space-size=${memoryLimitMb}`, "--permission",
+      `--max-old-space-size=${memoryLimitMb}`, permissionFlag,
       `--allow-fs-read=${fileURLToPath(EXECUTOR)}`, `--allow-fs-read=${jobPath}`, `--allow-fs-read=${snapshotPath}`,
       fileURLToPath(EXECUTOR), jobPath
     ];
