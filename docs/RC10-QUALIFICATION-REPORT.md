@@ -23,6 +23,15 @@ Branch: `feat/ultimate-3.0-intelligence`, head **`822320b`**, PR #74 (draft).
 | Browser matrix | `51880599827` | chromium, firefox, webkit pass |
 | GitHub Pages | `51880599826` | pass |
 
+**WebKit reliability is still intermittent.** The 10/10 first-attempt gate passed on
+`822320b` (run `51880599827`) but failed on later commits: pass 7/10 on `f9b1ff9`
+(run `51881594042` — service worker not controlling after the cache upgrade,
+"Connection refused"), pass 4/10 on `f316134` (run `51882741083` — the offline
+navigation timed out). Chromium and Firefox passed every run. The post-kill
+navigations now get 60 s instead of the 20 s default. This is a mitigation, not a
+proven root cause: WebKit's service-worker activation/claim race after a cache
+upgrade is not fixed.
+
 Unit tests: **60/60** (local, Node 20; CI Node 22). Route audit: **2,122 routes, 0 findings**.
 Static accessibility audit: **2,122 pages, 0 findings**. WebKit: **10/10 first-attempt PWA passes**.
 

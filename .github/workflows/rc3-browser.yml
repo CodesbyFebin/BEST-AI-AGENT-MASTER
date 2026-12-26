@@ -203,11 +203,14 @@ jobs:
               await new Promise((r) => setTimeout(r, 500));
 
               // Navigate (not reload) to the cached route while the origin is dead.
-              // page.reload() hung in WebKit against a dead origin.
-              await page.goto(BASE + '/discovery/');
+              // page.reload() hung in WebKit against a dead origin. The service
+              // worker cold-start after the origin is gone can take longer than
+              // the 20s default (runs 51881594042, 51882741083 timed out here),
+              // so give these two navigations 60s.
+              await page.goto(BASE + '/discovery/', { timeout: 60000 });
               assert.ok(await page.locator('h1').first().isVisible());
 
-              await page.goto(BASE + '/rc3-uncached-navigation/');
+              await page.goto(BASE + '/rc3-uncached-navigation/', { timeout: 60000 });
               assert.match(await page.locator('h1').first().innerText(), /you are offline/i);
 
               console.log(process.env.BROWSER + ': route and offline checks passed');
