@@ -195,6 +195,11 @@ jobs:
               await page.waitForFunction(async () => (await caches.keys()).includes('bestaiagent-v2'), null, { timeout: 30000 });
               await page.waitForFunction(async () => !(await caches.keys()).includes('bestaiagent-v1'), null, { timeout: 30000 });
               console.log(process.env.BROWSER + ': cache upgrade v1 -> v2 replaced the old cache');
+              // The v2 worker has to be controlling the page again before the
+              // origin dies: run 51881594042 killed the server while WebKit had
+              // not yet re-claimed the client, so the offline navigation went to
+              // the network (connection refused).
+              await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 30000 });
 
               await page.goto(BASE + '/discovery/');
               await page.waitForFunction(async () => !!(await caches.match(location.href)));
