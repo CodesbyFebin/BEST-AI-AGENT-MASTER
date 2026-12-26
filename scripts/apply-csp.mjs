@@ -50,8 +50,12 @@ function policyFor(html) {
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
-    "upgrade-insecure-requests"
+    "form-action 'self'"
+    // No upgrade-insecure-requests here: the edge sends it as a response
+    // header, and in WebKit a meta directive upgrades http://127.0.0.1
+    // subresources to https:// (Chromium and Firefox exempt localhost as a
+    // trustworthy origin), which broke hydration against the local test
+    // server — run 51880043984.
   ].join("; ");
 }
 
