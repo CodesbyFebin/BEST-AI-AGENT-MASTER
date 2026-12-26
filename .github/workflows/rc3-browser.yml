@@ -1,0 +1,230 @@
+name: RC3 browser verification
+on:
+  pull_request:
+permissions:
+  contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+jobs:
+  browser:
+    # Playwright 1.58.2 does not support ubuntu26.04-x64 (ubuntu-latest as of
+    # Dec 2026) — its install step fails with "Playwright does not support
+    # chromium on ubuntu26.04-x64". Pin the runner to the newest image it
+    # does support. Bump playwright and this pin together.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+        env:
+          GITHUB_PAGES_STATIC: "1"
+      - name: Apply Content-Security-Policy to the exported pages
+        run: node scripts/apply-csp.mjs out
+      - name: Install pinned browser test runner outside project
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rc3" --no-save --package-lock=false playwright@1.58.2
+          "$RUNNER_TEMP/rc3/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
+      - name: Verify actual static site and offline fallback
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          cat > "$RUNNER_TEMP/rc3/smoke.cjs" <<'JS'
+          const { chromium, firefox, webkit } = require('playwright');
+          const assert = require('node:assert/strict');
+          const { spawn } = require('node:child_process');
+          const fs = require('node:fs');
+
+          const BASE = 'http://127.0.0.1:8765';
+          const ROUTES = [
+            '/', '/atlas/', '/trust-center/', '/proof/', '/benchmark-lab/', '/discovery/',
+            '/compare-pro/', '/mcp-intelligence/', '/studio/', '/market/', '/developers/',
+            '/offline/', '/research-hub/', '/prompt-studio/', '/india-ai/'
+          ];
+
+          // PWA cache-upgrade test rewrites out/sw.js (cache name v1 -> v2) and
+          // restores it. Normalise first so a previous failed attempt cannot
+          // leave the checkout on v2.
+          const SW_PATH = 'out/sw.js';
+          const SW_V1 = fs.readFileSync(SW_PATH, 'utf8').replace(/bestaiagent-v2/g, 'bestaiagent-v1');
+          fs.writeFileSync(SW_PATH, SW_V1);
+
+          const diagnostics = [];
+          (async () => {
+            // The origin server is a child process so the test can stop it to go
+            // offline. context.setOffline() is not used: it did not block
+            // service-worker fetches in Chromium (the request reached the real
+            // server and got a 404 instead of the offline fallback) and made
+            // WebKit's reload throw "internal error". A dead origin is the
+            // condition the service worker actually has to survive.
+            // Threaded server. `python3 -m http.server` is single-threaded: one
+            // stalled connection (WebKit leaves one open) blocks the service worker's
+            // install fetch forever — the registration sat at installing:true in runs
+            // 51851358879, 51853211367, 51853768760 and 51854869551.
+            const serverCode = "import http.server, os\nos.chdir('out')\nhttp.server.ThreadingHTTPServer(('127.0.0.1', 8765), http.server.SimpleHTTPRequestHandler).serve_forever()";
+            const server = spawn('python3', ['-c', serverCode], { stdio: 'ignore' });
+            const browser = await ({ chromium, firefox, webkit }[process.env.BROWSER]).launch();
+            try {
+              for (let i = 0; i < 60; i += 1) {
+                try { const r = await fetch(BASE + '/'); if (r.ok) break; } catch {}
+                await new Promise((r) => setTimeout(r, 250));
+              }
+
+              let context = await browser.newContext({ serviceWorkers: "block" });
+              let page = await context.newPage();
+              page.on("console", (msg) => {
+                if (msg.type() === "error" || /Content Security Policy/i.test(msg.text())) {
+                  diagnostics.push("console: " + msg.text().slice(0, 300));
+                }
+              });
+              page.on("pageerror", (err) => diagnostics.push("pageerror: " + String(err).slice(0, 300)));
+              // Every Playwright action gets a bound. WebKit hung for ~9 minutes on a
+              // reload against a dead origin instead of timing out.
+              page.setDefaultTimeout(20000);
+              context.setDefaultTimeout(20000);
+
+              if (!process.env.PWA_ONLY) {
+              for (const route of ROUTES) {
+                const response = await page.goto(BASE + route);
+                assert.equal(response.status(), 200, route);
+                assert.ok(await page.locator('h1').first().isVisible(), route);
+              }
+
+              // ---- module interaction: discovery search ----
+              await page.goto(BASE + '/discovery/');
+              await page.fill('input[type="search"]', 'coding agent');
+              await page.click('button[type="submit"]');
+              await page.waitForSelector('.atlasResult', { timeout: 15000 });
+              assert.ok((await page.locator('.atlasResult').count()) > 0, 'discovery returned no results');
+
+              // Confirm the actual hash, not just that a result appeared.
+              await page.goto(BASE + '/proof/');
+              await page.getByRole('button', { name: 'Recompute SHA-256 in this browser' }).click();
+              await page.getByRole('status').filter({ hasText: /^Reproduces under/ }).waitFor();
+
+              await page.goto(BASE + '/atlas/');
+              const circles = page.locator('svg.atlasExplorer circle');
+              assert.ok(await circles.count() > 0);
+              await page.getByRole('searchbox', { name: 'Find a node' }).fill('not-a-real-node-rc9');
+              await page.waitForFunction(() => document.querySelectorAll('svg.atlasExplorer circle').length === 0);
+              await page.getByRole('searchbox', { name: 'Find a node' }).fill('');
+              await circles.first().waitFor();
+
+              const follow = async (route, name) => {
+                await page.goto(BASE + route);
+                const link = page.getByRole('link', { name, exact: true }).first();
+                const href = await link.getAttribute('href');
+                assert.ok(href);
+                await link.click();
+                await page.waitForURL(new URL(href, BASE).href.replace(/\/?$/, '/'));
+                assert.ok(await page.locator('h1').first().isVisible());
+              };
+              await follow('/trust-center/', 'Proof Registry');
+              await follow('/benchmark-lab/', 'Research Hub');
+              await follow('/market/', 'Research Hub');
+              await follow('/mcp-intelligence/', 'Trust Center');
+              await follow('/research-hub/', 'research index');
+              await follow('/india-ai/', 'India evidence hub');
+              await follow('/offline/', 'Open discovery');
+
+              await page.goto(BASE + '/compare-pro/');
+              const comparison = page.locator('.atlasSection select');
+              const title = await comparison.locator('option').nth(1).textContent();
+              await comparison.selectOption({ index: 1 });
+              await page.locator('.atlasSection h3').filter({ hasText: title }).waitFor();
+              // A zero-row comparison is legitimate when neither side has facts.
+              const before = await page.locator('.atlasSection tbody tr').count();
+              const checkbox = page.getByRole('checkbox', { name: 'Hide fields with no recorded value' });
+              await checkbox.check();
+              assert.ok(await checkbox.isChecked());
+              assert.ok(await page.locator('.atlasSection tbody tr').count() <= before);
+
+              await page.goto(BASE + '/studio/');
+              await page.getByLabel('Workflow name').fill('RC9 interaction workflow');
+              await page.getByRole('button', { name: 'Add step' }).click();
+              await page.getByRole('button', { name: 'Generate run plan' }).click();
+              await page.getByRole('heading', { name: /^Run plan/ }).waitFor();
+              await page.getByRole('button', { name: 'Show export JSON' }).click();
+              const exported = JSON.parse(await page.getByLabel('Import / export JSON').inputValue());
+              assert.ok(exported.steps.length > 0);
+              await page.getByRole('button', { name: 'Import JSON' }).click();
+              await page.getByText('Workflow imported.', { exact: true }).waitFor();
+
+              await page.goto(BASE + '/prompt-studio/');
+              await page.getByLabel('Your task').fill('RC9 functional test prompt');
+              await page.getByRole('button', { name: 'Build prompt' }).click();
+              assert.match(await page.getByLabel('Prepared prompt').inputValue(), /RC9 functional test prompt/);
+              await page.getByRole('button', { name: 'Save prompt' }).click();
+              await page.reload();
+              await page.locator('.workspaceHistory details').first().waitFor();
+              await page.locator('.workspaceHistory summary').first().click();
+              await page.getByRole('button', { name: 'Delete saved prompt' }).first().click();
+              await page.getByText('No saved prompts on this browser.').waitFor();
+
+              await page.goto(BASE + '/developers/');
+              const endpoint = page.getByRole('link', { name: '/api/v1/index.json', exact: true });
+              const api = await page.request.get(new URL(await endpoint.getAttribute('href'), BASE).href);
+              assert.equal(api.status(), 200);
+              assert.ok(Array.isArray((await api.json()).endpoints));
+              console.log(process.env.BROWSER + ': 14 module checks passed (interactive controls, navigation and API)');
+              }
+              await context.close();
+
+              // Fresh origin context; never navigate away during initial install.
+              // The app registers the worker itself. Avoid racing it with a
+              // second explicit register call, especially on WebKit.
+              context = await browser.newContext();
+              page = await context.newPage();
+              page.setDefaultTimeout(20000);
+              await page.goto(BASE + '/discovery/', { waitUntil: 'domcontentloaded' });
+              await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60000 });
+
+              await page.goto(BASE + '/discovery/');
+              await page.waitForFunction(async () => !!(await caches.match(location.href)));
+
+              // ---- PWA cache upgrade: v1 -> v2 ----
+              fs.writeFileSync(SW_PATH, SW_V1.replace('bestaiagent-v1', 'bestaiagent-v2'));
+              await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => { if (r) void r.update(); }));
+              await page.waitForFunction(async () => (await caches.keys()).includes('bestaiagent-v2'), null, { timeout: 30000 });
+              await page.waitForFunction(async () => !(await caches.keys()).includes('bestaiagent-v1'), null, { timeout: 30000 });
+              console.log(process.env.BROWSER + ': cache upgrade v1 -> v2 replaced the old cache');
+
+              await page.goto(BASE + '/discovery/');
+              await page.waitForFunction(async () => !!(await caches.match(location.href)));
+
+              server.kill('SIGTERM');
+              await new Promise((r) => setTimeout(r, 500));
+
+              // Navigate (not reload) to the cached route while the origin is dead.
+              // page.reload() hung in WebKit against a dead origin. The service
+              // worker cold-start after the origin is gone can take longer than
+              // the 20s default (runs 51881594042, 51882741083 timed out here),
+              // so give these two navigations 60s.
+              await page.goto(BASE + '/discovery/', { timeout: 60000 });
+              assert.ok(await page.locator('h1').first().isVisible());
+
+              await page.goto(BASE + '/rc3-uncached-navigation/', { timeout: 60000 });
+              assert.match(await page.locator('h1').first().innerText(), /you are offline/i);
+
+              console.log(process.env.BROWSER + ': route and offline checks passed');
+            } finally {
+              server.kill('SIGTERM');
+              fs.writeFileSync(SW_PATH, SW_V1);
+              await browser.close();
+            }
+          })().catch((e) => { console.error(e); console.error("diagnostics: " + JSON.stringify(diagnostics.slice(-12))); process.exit(1); });
+          JS
+          timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
+          if [ "$BROWSER" = webkit ]; then
+            for attempt in $(seq 2 10); do
+              PWA_ONLY=1 timeout --kill-after=10 420 node "$RUNNER_TEMP/rc3/smoke.cjs"
+              echo "WebKit first-attempt consecutive pass $attempt/10"
+            done
+          fi

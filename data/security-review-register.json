@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "note": "Manual review register for the heuristic findings in data/agent-security-scans.json. A report is unreviewed until an entry exists here. A heuristic risk score is not a vulnerability finding and no entry may describe it as a security certification. Empty on purpose: no report has been manually reviewed yet.",
+  "entrySchema": {
+    "entitySlug": "string — must match a report in data/agent-security-scans.json",
+    "reviewedBy": "string — person or role who performed the review",
+    "reviewedAt": "string — ISO date the review was completed",
+    "verdict": "confirmed | false-positive | needs-upstream-fix | accepted-risk",
+    "note": "string — what was checked and what was decided"
+  },
+  "entries": []
+}

@@ -1,6 +1,7 @@
 import { markdownIndex } from "@/lib/discovery-docs";
 import { SITE } from "@/lib/site";
 import { trustPages } from "@/lib/trust";
+import { ULTIMATE_MODULES } from "@/lib/ultimate/registry";
 
 export const dynamic = "force-static";
 
@@ -55,6 +56,9 @@ ${markdownIndex}
 - ${SITE.url}/tools
 - ${SITE.url}/api-docs
 - ${SITE.url}/verify
+
+## Ultimate 3.0 modules
+${ULTIMATE_MODULES.filter((module) => module.route !== "/offline").map((module) => `- ${SITE.url}${module.route} — ${module.name}: ${module.summary}`).join("\n")}
 
 ## Trust and methodology
 - ${SITE.url}/methodology

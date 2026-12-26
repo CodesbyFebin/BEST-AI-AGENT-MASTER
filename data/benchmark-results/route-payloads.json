@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "task": "static-payload-per-route",
+  "command": "node scripts/benchmark-routes.mjs out data/benchmark-results/route-payloads.json",
+  "measuredFrom": "out/ (GITHUB_PAGES_STATIC=1 npm run build)",
+  "units": "bytes",
+  "routes": [
+    {
+      "route": "/",
+      "htmlBytes": 133514,
+      "htmlGzipBytes": 22878,
+      "scriptCount": 9,
+      "scriptBytes": 610425,
+      "scriptGzipBytes": 188899,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/atlas/",
+      "htmlBytes": 94258,
+      "htmlGzipBytes": 15771,
+      "scriptCount": 9,
+      "scriptBytes": 596707,
+      "scriptGzipBytes": 186232,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/trust-center/",
+      "htmlBytes": 41042,
+      "htmlGzipBytes": 8076,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/proof/",
+      "htmlBytes": 114357,
+      "htmlGzipBytes": 19791,
+      "scriptCount": 9,
+      "scriptBytes": 595336,
+      "scriptGzipBytes": 185629,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/benchmark-lab/",
+      "htmlBytes": 33767,
+      "htmlGzipBytes": 6934,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/discovery/",
+      "htmlBytes": 77567,
+      "htmlGzipBytes": 12650,
+      "scriptCount": 9,
+      "scriptBytes": 595549,
+      "scriptGzipBytes": 185877,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/compare-pro/",
+      "htmlBytes": 45758,
+      "htmlGzipBytes": 9861,
+      "scriptCount": 9,
+      "scriptBytes": 593739,
+      "scriptGzipBytes": 184956,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/mcp-intelligence/",
+      "htmlBytes": 71039,
+      "htmlGzipBytes": 10780,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/studio/",
+      "htmlBytes": 40907,
+      "htmlGzipBytes": 8600,
+      "scriptCount": 9,
+      "scriptBytes": 597709,
+      "scriptGzipBytes": 186376,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/market/",
+      "htmlBytes": 40821,
+      "htmlGzipBytes": 7600,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/developers/",
+      "htmlBytes": 34761,
+      "htmlGzipBytes": 7099,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/offline/",
+      "htmlBytes": 26988,
+      "htmlGzipBytes": 5719,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/research-hub/",
+      "htmlBytes": 31208,
+      "htmlGzipBytes": 6502,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/prompt-studio/",
+      "htmlBytes": 40193,
+      "htmlGzipBytes": 9697,
+      "scriptCount": 9,
+      "scriptBytes": 595435,
+      "scriptGzipBytes": 185616,
+      "cssBytes": 31555
+    },
+    {
+      "route": "/india-ai/",
+      "htmlBytes": 37094,
+      "htmlGzipBytes": 7395,
+      "scriptCount": 8,
+      "scriptBytes": 591765,
+      "scriptGzipBytes": 184126,
+      "cssBytes": 31555
+    }
+  ],
+  "summary": {
+    "routeCount": 15,
+    "htmlBytesTotal": 863274,
+    "htmlGzipBytesTotal": 159353,
+    "scriptBytesTotal": 8919020,
+    "scriptGzipBytesTotal": 2776593,
+    "htmlGzipBytesMean": 10624,
+    "scriptGzipBytesMean": 185106
+  }
+}

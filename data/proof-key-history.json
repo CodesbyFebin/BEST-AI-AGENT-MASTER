@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 2,
+  "note": "Signing identities for the evidence envelopes, the Proof Registry digest and Studio execution receipts. Each key has a purpose; exactly one key may be active per purpose. A retired key may not sign again; a revoked key must never be trusted. The pinned checkpoint in scripts/evidence-envelopes.mjs must name the active evidence-envelope key. Rotation and revocation procedure: docs/KEY-ROTATION.md.",
+  "keys": [
+    {
+      "keyId": "bestaiagent-proof-2026-12",
+      "purpose": "evidence-envelope",
+      "algorithm": "ed25519",
+      "publicKey": "sRRC8IqFec1Rifv7ETFWF/jXR7JGRAebZ7dRdrgLrRA=",
+      "status": "retired",
+      "createdAt": "2026-12-25",
+      "retiredAt": "2026-12-25",
+      "reason": "Rotated: the Proof Registry digest changed when the evidence canonicalization fix landed (917ae3d). The private half was discarded after first signing and cannot sign again.",
+      "supersededBy": "bestaiagent-proof-2026-12-r2"
+    },
+    {
+      "keyId": "bestaiagent-proof-2026-12-r2",
+      "purpose": "evidence-envelope",
+      "algorithm": "ed25519",
+      "publicKey": "MADdfMcRCX89dnG+xkeuSidQGelMzVpjgPMT+n5leYQ=",
+      "status": "active",
+      "createdAt": "2026-12-25",
+      "retiredAt": null,
+      "reason": "Current signing identity for the 69 evidence envelopes and the Proof Registry digest.",
+      "supersededBy": null
+    },
+    {
+      "keyId": "bestaiagent-studio-2026-12",
+      "purpose": "execution-receipt",
+      "algorithm": "ed25519",
+      "publicKey": "BvNohYkNQZrML6ZvML4SueNicAgJX94vZCfLgrefXZk=",
+      "status": "retired",
+      "createdAt": "2026-12-25",
+      "retiredAt": "2026-12-25",
+      "reason": "Rotated: the receipt body gained catalogDigest (ee96421) and the sample receipt was re-signed. The private half was discarded after signing.",
+      "supersededBy": "bestaiagent-studio-2026-12-r2"
+    },
+    {
+      "keyId": "bestaiagent-studio-2026-12-r2",
+      "purpose": "execution-receipt",
+      "algorithm": "ed25519",
+      "publicKey": "FI7DpButAzXtQ1m54Uvl6x+hGHWun/2cjUTPqzSoxxM=",
+      "status": "retired",
+      "createdAt": "2026-12-25",
+      "retiredAt": "2026-12-25",
+      "reason": "Rotated: the receipt body gained runner.isolation (network namespace) and the sample receipt was re-signed.",
+      "supersededBy": "bestaiagent-studio-2026-12-r3"
+    },
+    {
+      "keyId": "bestaiagent-studio-2026-12-r3",
+      "purpose": "execution-receipt",
+      "algorithm": "ed25519",
+      "publicKey": "q7IBBxlIb2WNC/iIXh0Xu/6BhywuMOVnxEby4URTKpA=",
+      "status": "active",
+      "createdAt": "2026-12-25",
+      "retiredAt": null,
+      "reason": "Signs Studio execution receipts. Rotated when the receipt body gained runner.isolation.",
+      "supersededBy": null
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "BestAIAgent.in — Evidence-backed AI agent & model graph",
+  "short_name": "BestAIAgent.in",
+  "description": "Evidence-first authority graph for AI agents, models, frameworks, providers and MCP infrastructure.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#536dff",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "social-card.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

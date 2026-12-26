@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ULTIMATE_MODULES } from "@/lib/ultimate/registry";
 
 export function Footer() {
   return (
@@ -13,6 +14,7 @@ export function Footer() {
         <div><h2>Resources</h2><Link prefetch={false} href="/blog">Blog</Link><Link prefetch={false} href="/glossary">Glossary</Link><Link prefetch={false} href="/learning">Learning</Link><Link prefetch={false} href="/integrations">Integrations</Link><Link prefetch={false} href="/events">Events</Link><Link prefetch={false} href="/research">Research</Link><Link prefetch={false} href="/newsletter">Newsletter</Link></div>
         <div><h2>Guides</h2><Link prefetch={false} href="/guides">All guides</Link><Link prefetch={false} href="/ai-agents">AI agents pillar</Link><Link prefetch={false} href="/agentic-workflows">Agentic workflows</Link><Link prefetch={false} href="/multi-agent-systems">Multi-agent systems</Link><Link prefetch={false} href="/ai-agent-orchestration">Orchestration</Link><Link prefetch={false} href="/ai-agent-tool-calling">Tool calling</Link><Link prefetch={false} href="/ai-agent-memory">Memory</Link></div>
         <div><h2>Authority</h2><Link prefetch={false} href="/trust">Trust &amp; methodology</Link><Link prefetch={false} href="/verify">How to verify</Link><Link prefetch={false} href="/trust/evidence-methodology">Evidence methodology</Link><Link prefetch={false} href="/trust/rating-methodology">Rating methodology</Link><Link prefetch={false} href="/trust/corrections">Corrections</Link><Link prefetch={false} href="/changelog">Changelog</Link></div>
+        <div><h2>Ultimate 3.0</h2>{ULTIMATE_MODULES.map((module) => <Link key={module.id} prefetch={false} href={module.route}>{module.name}</Link>)}</div>
         <div><h2>Company &amp; machine</h2><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link><Link prefetch={false} href="/press">Press</Link><Link prefetch={false} href="/privacy-policy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><Link href="/sitemap.xml" prefetch={false}>Sitemap</Link><Link prefetch={false} href="/api-docs">API docs</Link><Link prefetch={false} href="/docs">Documentation</Link></div>
       </div>
       <div className="shell footnote"><span>© 2026 BestAIAgent.in</span><span>Canonical: bestaiagent.in</span><span>Made in India 🇮🇳</span></div>

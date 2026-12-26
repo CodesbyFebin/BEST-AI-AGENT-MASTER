@@ -25,6 +25,16 @@
     "verify": "npm run test:unit && npm run verify:submissions && npm run verify:catalog && npm run verify:crawl-graph && npm run verify:gsc && npm run verify:quarantine && npm run verify:publication && npm run verify:methodology && npm run verify:freshness && npm run verify:editorial && npm run verify:gsc-release && npm run verify:gitbook-inventory && npm run typecheck && npm run lint && npm run build && python3 scripts/validate-jsonld.py",
     "verify:gitbook-inventory": "node scripts/verify-gitbook-inventory.mjs",
     "verify:gitbook-release": "node scripts/verify-gitbook-inventory.mjs --strict",
+    "verify:proof": "node scripts/proof-sign.mjs --report",
+    "verify:proof-signature": "node scripts/proof-sign.mjs --verify",
+    "verify:envelopes": "node scripts/evidence-envelopes.mjs --verify",
+    "verify:receipt": "node scripts/verify-execution-receipt.mjs data/sample-execution-receipt.json",
+    "studio:run": "node scripts/studio-run.mjs",
+    "audit:routes": "node scripts/audit-generated-routes.mjs out --strict",
+    "audit:a11y": "node scripts/audit-accessibility.mjs out --strict",
+    "csp:apply": "node scripts/apply-csp.mjs out",
+    "package:release": "node scripts/package-release.mjs out release",
+    "benchmark:routes": "node scripts/benchmark-routes.mjs out data/benchmark-results/route-payloads.json",
     "test:unit": "node --test tests/*.test.mjs",
     "verify:submissions": "node scripts/validate-submission.mjs",
     "audit:live-hosts": "node scripts/audit-live-hosts.mjs"
@@ -35,12 +45,12 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "26.6.5",
+    "@types/node": "22.20.8",
     "@types/react": "19.1.11",
     "@types/react-dom": "19.1.7",
     "eslint": "9.35.0",
     "eslint-config-next": "16.5.3",
-    "js-yaml": "4.3.2",
+    "js-yaml": "5.6.1",
     "typescript": "5.9.2"
   }
 }
