@@ -1,0 +1,55 @@
+id: muart-mcp
+slug: muart-mcp
+type: mcp-server
+name: Muart API MCP Server
+version: 1.0.0
+tagline: Official MCP server and stdio bridge for 25+ image, video, speech and music models.
+description: >-
+  Muart API's official open-source MCP server and zero-dependency stdio bridge.
+  It connects Claude Code, Cursor, Codex and other MCP clients to 25+ image,
+  video, speech and music generation models through one API key, including
+  Kling 4.5, Seedance 2.6, Nano Banana 3 and GPT Image 2.6. The remote endpoint
+  is https://muart.ai/mcp with Bearer API key authentication, and the local npm
+  package provides a stdio bridge for desktop MCP clients. Muart API uses flat
+  pay-as-you-go credits with free starter credits on signup, and failed runs
+  are billed at $0. The server is MIT licensed.
+repository: https://github.com/ZheLogic/muart-mcp
+homepage: https://muart.ai/guides/mcp-ai-media-server
+documentation: https://github.com/ZheLogic/muart-mcp#readme
+categories:
+  - media
+  - developer-tools
+  - mcp
+tags:
+  - mcp-server
+  - ai-api
+  - image-generation
+  - video-generation
+  - audio-generation
+  - media-generation
+capabilities:
+  - "Remote streamable HTTP MCP endpoint at https://muart.ai/mcp with Bearer API key authentication"
+  - "Zero-dependency stdio bridge for local MCP clients"
+  - "Tools for image, video, speech and music generation through one API key"
+  - "Catalog of 25+ generative media models"
+  - "Failed runs are billed at $0"
+integrations:
+  - Claude Code
+  - Cursor
+  - Codex
+  - MCP clients
+deployment: both
+pricing:
+  model: freemium
+  notes: "MIT-licensed MCP server. Muart API uses flat pay-as-you-go credits with free starter credits on signup and $0 charged on failed runs."
+evidence:
+  sourceUrl: https://github.com/ZheLogic/muart-mcp
+  retrievedAt: ""
+  sha256: ""
+author:
+  name: ZheLogic
+  github: ZheLogic
+license: MIT
+createdAt: "2026-12-20T11:14:51Z"
+updatedAt: "2026-12-25T01:48:01Z"
+status: pending
