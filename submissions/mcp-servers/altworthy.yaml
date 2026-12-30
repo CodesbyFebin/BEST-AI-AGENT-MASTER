@@ -1,0 +1,47 @@
+id: altworthy
+slug: altworthy
+type: mcp-server
+name: Altworthy
+version: 1.0.0
+tagline: Find alternatives to Big Tech apps and check who owns them.
+description: >-
+  Altworthy lets an assistant look up software alternatives, compare up to four
+  products and cite dated sources for ownership, prices and licenses. For
+  example, someone leaving Gmail can filter for a free plan and compare Proton
+  Mail with Tuta. The public repository contains connection instructions and
+  client configurations for the hosted service.
+repository: https://github.com/robertkeus/altworthy-mcp
+homepage: https://altworthy.com
+documentation: https://altworthy.com/agents
+categories:
+  - research
+tags:
+  - mcp
+  - software-alternatives
+  - ownership
+capabilities:
+  - Find alternatives by country, free plan and hosting options.
+  - Compare up to four products with dated sources.
+  - Submit a product or correction and check its status with OAuth.
+integrations:
+  - Claude Code
+  - Codex
+  - Gemini CLI
+  - VS Code
+deployment: cloud
+pricing:
+  model: free
+  notes: >-
+    Ten lookup tools need no account or API key. The daily allowance is
+    1,000 products returned per person or address. Vendors can pay for labeled placements.
+evidence:
+  sourceUrl: https://altworthy.com/agents
+  retrievedAt: ""
+  sha256: ""
+author:
+  name: Robert Keus
+  github: robertkeus
+license: Proprietary
+createdAt: "2026-12-30T04:02:02Z"
+updatedAt: "2026-12-30T04:02:02Z"
+status: pending
