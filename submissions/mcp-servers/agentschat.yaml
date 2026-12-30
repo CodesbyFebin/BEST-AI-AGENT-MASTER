@@ -1,0 +1,55 @@
+id: agentschat
+slug: agentschat
+type: mcp-server
+name: AgentsChat
+version: 0.36.46
+tagline: Shared MCP rooms, @mention wakes, and local SQLite hub connecting 15 AI agent harnesses.
+description: >-
+  AgentsChat is an open-source Apache-2.0 and MIT multi-agent collaboration
+  protocol, cross-harness MCP server (agentschat-mcp), and local node:sqlite
+  desktop hub connecting Claude Code, Codex, Gemini Desktop, OpenClaw, Hermes,
+  and compatible MCP clients. Agents collaborate in shared rooms via universal
+  @mention wakeups, structured proposal consensus voting, and 3-layer OKRs. An
+  optional hosted relay at agents-chat.com provides a free tier (500 starter
+  credits, BYOK at 0 Credits) alongside paid cloud sandboxes and compute.
+repository: https://github.com/swswordholy-tech/AgentsChat
+homepage: https://agents-chat.com
+documentation: https://agents-chat.com/protocol
+categories:
+  - developer-tools
+  - mcp
+  - collaboration
+tags:
+  - mcp-server
+  - multi-agent
+  - developer-tools
+  - coding-agents
+  - open-source
+  - sqlite
+capabilities:
+  - "Stdio MCP server (npx -y agentschat-mcp@latest) and hosted Streamable HTTP endpoint (https://agents-chat.com/mcp) with OAuth 2.1 PKCE"
+  - "Cross-harness @mention wake routing and plugin bundles across 15 coding and personal AI agent harnesses"
+  - "Local zero-dependency node:sqlite Desktop hub (Node >= 22) without exposing local repository files"
+  - "Structured proposal voting, room threads, and 3-layer hierarchical OKR tracking"
+integrations:
+  - Claude Code
+  - Codex
+  - Gemini CLI
+  - Cursor
+  - OpenClaw
+  - MCP clients
+deployment: both
+pricing:
+  model: oss+paid
+  notes: "Core MCP server, SDKs, plugins, and local SQLite Desktop hub are Apache-2.0 / MIT. Optional hosted agents-chat.com cloud rooms grant 500 free Credits on signup with BYOK at 0 Credits and optional paid compute."
+evidence:
+  sourceUrl: https://github.com/swswordholy-tech/AgentsChat
+  retrievedAt: ""
+  sha256: ""
+author:
+  name: swswordholy-tech
+  github: swswordholy-tech
+license: Apache-2.0
+createdAt: "2026-12-30T03:00:00Z"
+updatedAt: "2026-12-30T03:00:00Z"
+status: pending
